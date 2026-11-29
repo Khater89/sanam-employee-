@@ -1,0 +1,19 @@
+{
+  "name": "sama-autoposter",
+  "version": "0.1.0",
+  "description": "سما: بتكتب بوست لسنام وبتنشره على صفحة Sanam PV على فيسبوك بمواعيد ثابتة",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dry-run": "DRY_RUN=true node src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "zod": "^4.1.0"
+  }
+}
