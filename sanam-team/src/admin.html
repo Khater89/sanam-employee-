@@ -276,6 +276,42 @@ dialog.help::backdrop{background:rgba(9,22,11,.5)}
 @media (min-width:901px){.fab{display:none}}
 @media (max-width:900px){#chatBtn{display:none} main{padding-bottom:90px}}
 
+/* ---------- المكتب ---------- */
+:root{--wall:#E2EAD8;--floor:#D8CCB4;--tile:rgba(90,70,40,.09);--desk:#8A6A4A;--desk-front:#76593C;--chair:#2E3D31}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wall:#1A2D1F;--floor:#2B271F;--tile:rgba(255,255,255,.04);--desk:#6E5238;--desk-front:#5B432D;--chair:#0E1A11}}
+:root[data-theme="dark"]{--wall:#1A2D1F;--floor:#2B271F;--tile:rgba(255,255,255,.04);--desk:#6E5238;--desk-front:#5B432D;--chair:#0E1A11}
+.office{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--radius-m);overflow:hidden;background:var(--floor)}
+@media (max-width:760px){.office{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.desk{position:relative;border:0;background:linear-gradient(var(--wall) 0 58%,transparent 58%),repeating-linear-gradient(90deg,var(--tile) 0 1px,transparent 1px 38px),var(--floor);cursor:pointer;padding:44px 6px 12px;text-align:center;color:var(--text);border-inline-end:1px solid rgba(0,0,0,.06)}
+.desk:hover .plate{border-color:var(--leaf)}
+.desk:hover svg{transform:translateY(-2px)}
+.desk svg{transition:transform .15s}
+.desk svg{display:block;width:100%;max-width:200px;height:auto;margin:auto}
+.desk .plate{display:inline-block;margin-top:6px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-s);padding:3px 12px;line-height:1.4}
+.desk .plate b{display:block;font-size:14.5px}
+.desk .plate span{font-size:12px;color:var(--mute)}
+.bubble{overflow:visible!important;position:absolute;top:8px;inset-inline:8px;margin:auto;width:max-content;max-width:calc(100% - 16px);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:3px 10px 3px 10px;font-size:12.5px;line-height:1.5;display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bubble::after{content:"";position:absolute;bottom:-6px;left:calc(50% - 5px);width:10px;height:10px;background:var(--paper);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.bubble i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mute)}
+.bubble span{overflow:hidden;text-overflow:ellipsis}
+.s-work .bubble i{background:#2E9E4F}
+.s-wait .bubble{background:var(--amber-bg);border-color:var(--amber);color:var(--amber-ink);font-weight:600}
+.s-wait .bubble::after{background:var(--amber-bg);border-color:var(--amber)}
+.s-wait .bubble i{background:var(--amber)}
+.s-busy .bubble i{background:var(--leaf)}
+.s-err .bubble{color:var(--bad)} .s-err .bubble i{background:var(--bad)}
+.s-sleep svg{filter:grayscale(.7);opacity:.75}
+.screen{fill:#26352A}
+.s-work .screen,.s-wait .screen{fill:#9FD18B}
+@media (prefers-reduced-motion:no-preference){
+  .s-work .hand{animation:type .35s ease-in-out infinite alternate}
+  .s-work .hand.r{animation-delay:.17s}
+  .s-wait .bubble i{animation:blink 1.2s ease-in-out infinite}
+}
+@keyframes type{to{transform:translateY(-2.5px)}}
+@keyframes blink{50%{opacity:.25}}
+.zz{font:700 11px var(--f-ui);fill:var(--mute)}
+
 /* ---------- تنبيه ---------- */
 .toast{position:fixed;inset-inline-start:50%;bottom:20px;transform:translateX(50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:var(--radius-s);font-size:14px;z-index:20;max-width:calc(100% - 32px)}
 .toast.bad{background:var(--bad);color:#fff}
@@ -324,6 +360,12 @@ dialog.help::backdrop{background:rgba(9,22,11,.5)}
     </form>
   </section>
 
+  <section class="full" aria-labelledby="hOffice">
+    <h2 id="hOffice">المكتب</h2>
+    <p class="lede">هاد فريقك وشو عم يعمل كل واحد هلأ. اكبس على أي موظف لتحكي معه.</p>
+    <div class="office" id="office"></div>
+  </section>
+
   <div class="col">
     <section aria-labelledby="hApprovals">
       <h2 id="hApprovals">بدها قرارك <span class="count num" id="cApprovals"></span></h2>
@@ -349,9 +391,9 @@ dialog.help::backdrop{background:rgba(9,22,11,.5)}
     </section>
 
     <section aria-labelledby="hTeam">
-      <h2 id="hTeam">الفريق</h2>
-      <p class="lede">آخر شي عمله كل موظف. اكبس على أي واحد لتحكي معه.</p>
-      <div class="panel"><div class="team" id="team"></div><ul class="feed" id="feed"></ul></div>
+      <h2 id="hTeam">آخر الأحداث</h2>
+      <p class="lede">شو عمل الفريق مؤخراً، الأحدث فوق.</p>
+      <div class="panel"><ul class="feed" id="feed"></ul></div>
     </section>
 
     <section aria-labelledby="hPosts">
@@ -711,14 +753,88 @@ async function openLead(id){
 }
 
 // ---------- الفريق ----------
-function renderTeam(){
-  const box = $("#team"); box.replaceChildren();
+// ---------- الشخصيات ----------
+// كل الرسم ثابت من هون (ما في نص من زبون جوّا الـ SVG)
+const LOOK = {
+  manager:   {skin:"#C98E62", hair:"#2B1D14", shirt:"#0F4D1A", top:"short", tie:true, prop:"monitor"},
+  sama:      {skin:"#E8B896", hair:"#4A2A18", shirt:"#C9577F", top:"long", prop:"phone"},
+  nour:      {skin:"#F1C7A3", hair:"#5A7A26", shirt:"#E9E4D4", top:"scarf", prop:"headset"},
+  engineer:  {skin:"#A8704A", hair:"#1E1410", shirt:"#2F6FA8", top:"hardhat", prop:"panel"},
+  pricing:   {skin:"#E8B896", hair:"#6B4A2E", shirt:"#6D55A0", top:"short", glasses:true, prop:"calc"},
+  projects:  {skin:"#C98E62", hair:"#1E1410", shirt:"#D08A2E", top:"curly", prop:"clipboard"},
+  aftersales:{skin:"#F1C7A3", hair:"#8A5A30", shirt:"#2E8C7A", top:"bun", prop:"wrench"},
+  finance:   {skin:"#A8704A", hair:"#9A9A94", shirt:"#46505F", top:"short", glasses:true, prop:"coins"},
+};
+function avatarSVG(k, sleeping){
+  const L = LOOK[k], h = L.hair, sk = L.skin;
+  const back = L.top === "long" ? `<rect x="51" y="34" width="38" height="36" rx="13" fill="${h}"/>` : L.top === "scarf" ? `<path d="M48 44a22 22 0 0 1 44 0v22H48z" fill="${h}"/>` : "";
+  const front = {
+    short: `<path d="M54 42A16 16 0 0 1 86 42Q80 31 70 31Q60 31 54 42Z" fill="${h}"/>`,
+    long: `<path d="M53 44A17 17 0 0 1 87 44Q84 30 70 29Q58 30 53 44Z" fill="${h}"/>`,
+    scarf: `<path d="M51 44a19 19 0 0 1 38 0q0 -4 -4 -8q-15 -12 -30 0q-4 4 -4 8z" fill="${h}"/>`,
+    hardhat: `<path d="M52 39A18 18 0 0 1 88 39Z" fill="#FFB81C"/><rect x="48" y="37" width="44" height="5" rx="2.5" fill="#E0A010"/><rect x="68" y="23" width="4" height="15" rx="2" fill="#E0A010"/>`,
+    curly: [[56,34],[62,29],[70,27],[78,29],[84,34],[58,40],[82,40]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${h}"/>`).join(""),
+    bun: `<path d="M54 42A16 16 0 0 1 86 42Q80 31 70 31Q60 31 54 42Z" fill="${h}"/><circle cx="70" cy="24" r="6.5" fill="${h}"/>`,
+  }[L.top];
+  const face = L.top === "scarf" ? `<circle cx="70" cy="45" r="13" fill="${sk}"/>` : `<circle cx="70" cy="43" r="16" fill="${sk}"/>`;
+  const eyes = sleeping
+    ? `<path d="M61 45q3 2 6 0M73 45q3 2 6 0" stroke="#1B2416" stroke-width="1.6" fill="none" stroke-linecap="round"/><text class="zz" x="92" y="30">z z</text>`
+    : `<circle cx="64.5" cy="44" r="1.9" fill="#1B2416"/><circle cx="75.5" cy="44" r="1.9" fill="#1B2416"/><path d="M65 50q5 4 10 0" stroke="#1B2416" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  const glasses = L.glasses ? `<g fill="none" stroke="#1B2416" stroke-width="1.3"><circle cx="64.5" cy="44" r="4.2"/><circle cx="75.5" cy="44" r="4.2"/><path d="M68.7 44h2.6"/></g>` : "";
+  const tie = L.tie ? `<path d="M70 63l-3 4 3 16 3-16z" fill="#FFB81C"/>` : "";
+  const scarfDrape = L.top === "scarf" ? `<path d="M52 56q18 14 36 0v10H52z" fill="${h}"/>` : "";
+  const props = {
+    monitor: `<rect x="94" y="58" width="32" height="23" rx="2" fill="#1B2416"/><rect class="screen" x="96.5" y="60.5" width="27" height="18" rx="1"/><rect x="107" y="81" width="6" height="5" fill="#1B2416"/>`,
+    phone: `<rect x="100" y="62" width="14" height="24" rx="3" fill="#1B2416"/><rect class="screen" x="102" y="65" width="10" height="16" rx="1"/><path d="M107 71.5c-1.6-2.4-4.4-.6-2.6 1.6l2.6 2.6 2.6-2.6c1.8-2.2-1-4-2.6-1.6z" fill="#C9577F"/>`,
+    headset: `<path d="M53 43a17 17 0 0 1 34 0" stroke="#1B2416" stroke-width="2.4" fill="none"/><rect x="49.5" y="41" width="6" height="10" rx="3" fill="#1B2416"/><rect x="84.5" y="41" width="6" height="10" rx="3" fill="#1B2416"/><path d="M53 50q2 8 10 8" stroke="#1B2416" stroke-width="1.6" fill="none"/><rect x="96" y="58" width="32" height="23" rx="2" fill="#1B2416"/><rect class="screen" x="98.5" y="60.5" width="27" height="18" rx="1"/><rect x="109" y="81" width="6" height="5" fill="#1B2416"/>`,
+    panel: `<g transform="rotate(-18 112 74)"><rect x="96" y="64" width="34" height="20" rx="1.5" fill="#123F1B" stroke="#C3CCB8" stroke-width="1.5"/><path d="M107.3 64v20M118.6 64v20M96 74h34" stroke="#5A7A26" stroke-width="1"/></g><circle cx="22" cy="62" r="7" fill="#FFB81C"/>`,
+    calc: `<rect x="100" y="64" width="20" height="22" rx="2.5" fill="#2E3A30"/><rect class="screen" x="103" y="67" width="14" height="5" rx="1"/><g fill="#C3CCB8"><rect x="103" y="75" width="3.5" height="3" rx=".6"/><rect x="108.2" y="75" width="3.5" height="3" rx=".6"/><rect x="113.4" y="75" width="3.5" height="3" rx=".6"/><rect x="103" y="80" width="3.5" height="3" rx=".6"/><rect x="108.2" y="80" width="3.5" height="3" rx=".6"/><rect x="113.4" y="80" width="3.5" height="3" fill="#FFB81C" rx=".6"/></g>`,
+    clipboard: `<rect x="98" y="60" width="22" height="27" rx="2" fill="#B08A5C"/><rect x="101" y="64" width="16" height="20" fill="#FFFDF6"/><rect x="105" y="58" width="8" height="5" rx="1.5" fill="#46505F"/><path d="M103.5 69l1.6 1.6 3-3M103.5 75l1.6 1.6 3-3M110 69h5M110 75h5M103.5 80.5h11.5" stroke="#3B7D27" stroke-width="1.3" fill="none"/>`,
+    wrench: `<path d="M100 84l14-14" stroke="#7D8A86" stroke-width="4.5" stroke-linecap="round"/><circle cx="116" cy="68" r="6" fill="#7D8A86"/><circle cx="118" cy="66" r="2.8" fill="var(--wall)"/><rect x="20" y="66" width="10" height="20" rx="2" fill="#2E8C7A"/><rect x="22" y="61" width="6" height="6" rx="1" fill="#1B2416"/>`,
+    coins: `<g fill="#DAA71E" stroke="#B4861A" stroke-width="1"><ellipse cx="108" cy="84" rx="9" ry="3"/><ellipse cx="108" cy="80" rx="9" ry="3"/><ellipse cx="108" cy="76" rx="9" ry="3"/><ellipse cx="108" cy="72" rx="9" ry="3"/><ellipse cx="122" cy="84" rx="7" ry="2.5"/><ellipse cx="122" cy="80.5" rx="7" ry="2.5"/></g>`,
+  }[L.prop];
+  return `<svg viewBox="0 0 140 120" aria-hidden="true" focusable="false">
+    <rect x="47" y="54" width="46" height="44" rx="9" fill="var(--chair)"/>
+    ${back}
+    <rect x="46" y="60" width="48" height="36" rx="15" fill="${L.shirt}"/>${scarfDrape}${tie}
+    <rect x="64.5" y="53" width="11" height="9" rx="3" fill="${sk}"/>
+    ${face}${eyes}${glasses}${front}
+    <rect x="8" y="86" width="124" height="7" rx="2" fill="var(--desk)"/>
+    <rect x="14" y="93" width="112" height="25" fill="var(--desk-front)"/>
+    <circle class="hand l" cx="58" cy="85" r="4.6" fill="${sk}"/><circle class="hand r" cx="82" cy="85" r="4.6" fill="${sk}"/>
+    ${props}
+  </svg>`;
+}
+const AI_STAFF = new Set(["manager","sama","nour","engineer","pricing"]);
+const OWN = {nour: ["new","qualifying","quoted"], engineer: ["qualified"], pricing: ["designed"], projects: ["won"], aftersales: ["installed"]};
+function staffStatus(k){
+  const m = S.mode || {};
+  if (AI_STAFF.has(k) && !m.claudeReady) return {s: "sleep", t: "نايم: ناقصه مفتاح Claude"};
+  if (k === "pricing" && S.approvals.some((a) => a.kind === "quote")) return {s: "wait", t: "عرض بستنى موافقتك"};
+  if (k === "sama" && S.approvals.some((a) => a.kind === "post_batch")) return {s: "wait", t: "بوستات بتستنى موافقتك"};
+  const last = S.activity.find((x) => x.agent === k);
+  const age = last ? Date.now() - new Date(last.at).getTime() : Infinity;
+  if (last && age < 6 * 36e5 && (ERR_ACTS.has(last.action) || last.ok === false)) return {s: "err", t: "صار معه خطأ"};
+  if (age < 15 * 6e4) return {s: "work", t: "عم " + (WORKING[k] || "يشتغل") + "…"};
+  const n = OWN[k] ? S.leads.filter((l) => OWN[k].includes(l.status)).length : k === "manager" ? S.leads.filter((l) => !["lost","installed"].includes(l.status)).length : 0;
+  if (n) return {s: "busy", t: (k === "aftersales" ? "بتابع " : k === "manager" ? "بيتابع " : "عنده ") + (n === 1 ? "زبون واحد" : n + " زبائن")};
+  return {s: "idle", t: "فاضي"};
+}
+const WORKING = {manager: "بيرتّب الشغل", sama: "تكتب", nour: "ترد على الناس", engineer: "يصمم", pricing: "يحسب", projects: "يجهز خطة", aftersales: "يتابع", finance: "يحسب"};
+function renderOffice(){
+  const box = $("#office"); box.replaceChildren();
   for (const [k, role] of TEAM) {
-    const last = S.activity.find((x) => x.agent === k);
-    box.append(el("button", {class: "member", type: "button", onclick: () => openChat(k), "aria-label": "احكي مع " + WHO[k]}, el("b", {text: WHO[k]}), el("div", {class: "r", text: role}),
-      el("div", {class: "last" + (last && (ERR_ACTS.has(last.action) || last.ok === false) ? " err" : "")}, last ? (ACT[last.action] || last.action) + "، " + ago(last.at) : el("span", {class: "mute", text: "ما اشتغل لسا"})),
-      el("div", {class: "talk", text: "احكي معه"})));
+    const st = staffStatus(k);
+    const b = el("button", {class: "desk s-" + st.s, type: "button", onclick: () => openChat(k), "aria-label": WHO[k] + "، " + role + ". " + st.t + ". اكبس لتحكي معه."},
+      el("div", {class: "bubble"}, el("i"), el("span", {text: st.t})));
+    b.insertAdjacentHTML("beforeend", avatarSVG(k, st.s === "sleep"));
+    b.append(el("div", {class: "plate"}, el("b", {text: WHO[k]}), el("span", {text: role})));
+    box.append(b);
   }
+}
+
+function renderTeam(){
+  renderOffice();
   const feed = $("#feed"); feed.replaceChildren();
   for (const x of S.activity.slice(0, 12)) {
     const bad = ERR_ACTS.has(x.action) || x.ok === false;
@@ -893,8 +1009,8 @@ function makeDemo(){
     activity: [
       {agent: "pricing", action: "quote_draft", at: iso(2), lead_id: 14, ok: true},
       {agent: "nour", action: "messenger_reply", at: iso(1), lead_id: 11},
-      {agent: "nour", action: "comment_flow", at: iso(0.3), lead_id: 9},
-      {agent: "engineer", action: "design", at: iso(3), lead_id: 8, ok: true},
+      {agent: "nour", action: "comment_flow", at: iso(0.05), lead_id: 9},
+      {agent: "engineer", action: "design", at: iso(0.1), lead_id: 8, ok: true},
       {agent: "manager", action: "agent_error", at: iso(5), lead_id: 13, error: "commercial grid not allowed"},
       {agent: "sama", action: "draft_post", at: iso(6)},
       {agent: "projects", action: "plan", at: iso(50), lead_id: 10},
