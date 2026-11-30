@@ -1,0 +1,153 @@
+// مسار الزبون كامل: تعليق → خاص → تأهيل بالمسنجر → المهندس → التسعير → موافقة عبد الرحمن → إرسال العرض
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { memoryStore } from "../src/store/memory.js";
+import { makeTeam } from "../src/orchestrator.js";
+import { makeServer } from "../src/server.js";
+import { fakeClaude, fakeMeta, sysHas, json, text, toolUse } from "./helpers.js";
+
+const noFetch = async () => { throw new Error("offline"); };
+
+test("تعليق سعر: خاص أول، وبعدين 'وصلتك التفاصيل على الخاص'", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([{
+    match: sysHas("وضع التعليقات"),
+    reply: () => json({ type: "price", public_reply: "أهلاً أحمد، السعر بيعتمد على استهلاكك.", private_message: "أنا نور، المساعدة الآلية لسنام. بيت ولا مزرعة؟" }),
+  }]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "comment", ref: "c1", data: { comment_id: "c1", text: "بكم نظام 5 كيلو؟", from: { id: "u1", name: "أحمد" } } }]);
+  await team.processEvents();
+
+  assert.deepEqual(meta.calls.map((c) => c.name), ["privateReply", "replyToComment"]);
+  assert.match(meta.calls[1].args[1], /على الخاص/);
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.equal(lead.status, "qualifying");
+  assert.equal(lead.data.psid, "PSID1");
+
+  // نفس التعليق مرة ثانية من فيسبوك: ما بنرد مرتين
+  await team.ingest([{ kind: "comment", ref: "c1", data: { comment_id: "c1", text: "بكم؟", from: { id: "u1" } } }]);
+  await team.processEvents();
+  assert.equal(meta.calls.length, 2);
+});
+
+test("الخاص فشل: ما بنقول 'وصلتك على الخاص'، بنعطي الواتساب", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta({ privateOk: false });
+  const client = fakeClaude([{ match: sysHas("وضع التعليقات"), reply: () => json({ type: "interest", public_reply: "", private_message: "أهلاً" }) }]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "comment", ref: "c9", data: { comment_id: "c9", text: "مهتم", from: { id: "u9", name: "سارة" } } }]);
+  await team.processEvents();
+  const pub = meta.calls.find((c) => c.name === "replyToComment").args[1];
+  assert.doesNotMatch(pub, /على الخاص/);
+  assert.match(pub, /0790619770/);
+});
+
+test("سبام: بينخفى وما بينحذف", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([{ match: sysHas("وضع التعليقات"), reply: () => json({ type: "spam", public_reply: "", private_message: "" }) }]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "comment", ref: "c2", data: { comment_id: "c2", text: "اربح فلوس", from: { id: "u2" } } }]);
+  await team.processEvents();
+  assert.deepEqual(meta.calls.map((c) => c.name), ["hideComment"]);
+});
+
+test("المسار الكامل لحد العرض المعتمد", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([
+    // نور بتسجّل المعلومات وبترد
+    {
+      match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1,
+      reply: () => toolUse(["update_lead", { name: "خالد", property: "home", area: "الزرقاء", system: "grid", bill_jd: 60, phase: "1ph", owner: true, timing: "now" }]),
+    },
+    { match: sysHas("وضع المسنجر"), reply: () => text("أنا نور، المساعدة الآلية لسنام. تمام يا خالد، وصلتني المعلومات وهلأ مهندسنا بيشتغل على التصميم.") },
+    // المهندس
+    { match: (p) => sysHas("المهندس المصمم")(p) && p.messages.length === 1, reply: () => toolUse(["bill_to_kwh", { bill_jd: 60 }], ["size_grid", { monthly_kwh: 675, phase: "1ph" }]) },
+    {
+      match: (p) => sysHas("المهندس المصمم")(p) && p.messages.length === 3,
+      reply: (p) => {
+        const sized = JSON.parse(p.messages[2].content[1].content);
+        assert.equal(sized.kWac, 3.6);
+        return toolUse(["pvgis_yield", { kwp: sized.kWp }]);
+      },
+    },
+    {
+      match: (p) => sysHas("المهندس المصمم")(p) && p.messages.length === 5,
+      reply: () => toolUse(["save_design", { stype: "grid", kwp: 5.4, kwac: 3.6, phase: "1ph", annual_kwh: 9700, summary: "نظام مربوط 5.4 kWp", site_visit_questions: ["مساحة السطح"] }]),
+    },
+    { match: sysHas("المهندس المصمم"), reply: () => text("خلص التصميم") },
+    // التسعير
+    { match: (p) => sysHas("موظف التسعير")(p) && p.messages.length === 1, reply: () => toolUse(["tool_price", { kwp: 5.4, kwac: 3.6, stype: "grid", phase: "1ph" }]) },
+    {
+      match: (p) => sysHas("موظف التسعير")(p) && p.messages.length === 3,
+      reply: () => toolUse(["save_quote_draft", {
+        price_jd: 2600, tool_low: 2100, tool_typical: 2500, tool_high: 3100, margin_pct: 20,
+        market_sources: [{ title: "JoFlows", url: "https://example.org", date: "2026-08", finding: "5 kW 2,500–3,500" }],
+        quote_text: "عرض سعر من سنام: نظام مربوط على الشبكة بقدرة 5.4 kWp لمنزلكم في الزرقاء. السعر الإجمالي 2600 دينار شامل التوريد والتركيب.",
+      }]),
+    },
+    { match: sysHas("موظف التسعير"), reply: () => text("جاهز") },
+  ]);
+  const team = makeTeam({ store, meta, client, fetchImpl: noFetch });
+
+  await team.ingest([{ kind: "message", ref: "P7", data: { psid: "P7", mid: "m1", text: "مرحبا، فاتورتي 60 دينار، بيت بالزرقاء سنغل فيز، بدي مربوط" } }]);
+  await team.processEvents();
+
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.equal(lead.status, "priced");
+  assert.equal(lead.data.b.kwp, 5.4);
+  assert.equal(lead.data.priority.level, "high");
+  // نور ما بعتت أي سعر
+  const sent = meta.calls.filter((c) => c.name === "sendMessage");
+  assert.equal(sent.length, 1);
+  assert.doesNotMatch(sent[0].args[1], /دينار/);
+
+  // عبد الرحمن بيوافق، والعرض بيروح على المسنجر لأنه النافذة مفتوحة
+  const [ap] = await store.find("approvals", { status: "pending" });
+  assert.equal(ap.kind, "quote");
+  const r = await team.decide(ap.id, true, {});
+  assert.equal(r.sent, true);
+  assert.equal((await store.get("leads", lead.id)).status, "quoted");
+  assert.match(meta.calls.at(-1).args[1], /2600 دينار/);
+});
+
+test("التجاري ما بيتصمم مربوط حتى لو المهندس حاول", async () => {
+  const store = memoryStore();
+  const client = fakeClaude([
+    { match: (p) => p.messages.length === 1, reply: () => toolUse(["save_design", { stype: "grid", kwp: 20, kwac: 20, phase: "3ph", annual_kwh: 1, summary: "x", site_visit_questions: [] }]) },
+    { match: () => true, reply: (p) => { assert.match(p.messages[2].content[0].content, /التجاري/); return text("وقفت"); } },
+  ]);
+  const team = makeTeam({ store, meta: fakeMeta(), client, fetchImpl: noFetch });
+  const row = await store.insert("leads", { kind: "lead", status: "qualified", data: { a: { property: "commercial", system: "hybrid", area: "عمّان", bill_jd: 400 }, history: [] } });
+  await team.advance(row.id);
+  assert.equal((await store.get("leads", row.id)).status, "needs_owner");
+});
+
+test("السيرفر: التحقق من فيسبوك واللوحة محمية", async () => {
+  const store = memoryStore();
+  const cfg = { verifyToken: "vt", appSecret: "sec", pageId: "PAGE", adminToken: "adm" };
+  const team = makeTeam({ store, meta: fakeMeta(), client: fakeClaude([]) });
+  const srv = makeServer({ team, store, cfg }).listen(0);
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    let r = await fetch(`${base}/webhook/meta?hub.mode=subscribe&hub.verify_token=vt&hub.challenge=42`);
+    assert.equal(await r.text(), "42");
+    r = await fetch(`${base}/webhook/meta?hub.mode=subscribe&hub.verify_token=no&hub.challenge=42`);
+    assert.equal(r.status, 403);
+    const body = JSON.stringify({ object: "page", entry: [] });
+    r = await fetch(`${base}/webhook/meta`, { method: "POST", body, headers: { "x-hub-signature-256": "sha256=bad" } });
+    assert.equal(r.status, 401);
+    const sig = "sha256=" + crypto.createHmac("sha256", "sec").update(body).digest("hex");
+    r = await fetch(`${base}/webhook/meta`, { method: "POST", body, headers: { "x-hub-signature-256": sig } });
+    assert.equal(r.status, 200);
+    r = await fetch(`${base}/api/state`);
+    assert.equal(r.status, 401);
+    r = await fetch(`${base}/api/state`, { headers: { Authorization: "Bearer adm" } });
+    assert.equal(r.status, 200);
+  } finally {
+    srv.close();
+  }
+});
