@@ -125,14 +125,17 @@ function pick(body) {
 }
 
 async function state(store, cfg) {
-  const [leads, approvals, tasks, posts, reports, log] = await Promise.all([
+  const [leads, approvals, tasks, openPosts, published, reports, log] = await Promise.all([
     store.find("leads", { kind: "lead" }, { desc: true, limit: 200 }),
     store.find("approvals", { status: "pending" }),
     store.find("tasks", { status: "open" }),
-    store.find("posts", { status: ["pending", "approved", "failed", "published"] }, { desc: true, limit: 40 }),
+    // كل البوستات المفتوحة بدون حد (دفعات الموافقة لازم تنعرض كاملة)، والمنشور آخر 20 بس
+    store.find("posts", { status: ["pending", "approved", "failed"] }),
+    store.find("posts", { status: "published" }, { desc: true, limit: 20 }),
     store.find("log", { status: "daily_report" }, { desc: true, limit: 1 }),
     store.find("log", {}, { desc: true, limit: 80 }),
   ]);
+  const posts = [...openPosts, ...published];
   // نشاط الموظفين: بدون مهام المجدول الداخلية، وبدون تفاصيل ثقيلة
   const activity = log
     .filter((l) => l.kind !== "scheduler")

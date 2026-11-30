@@ -395,13 +395,16 @@ async function act(btn, path, body, okMsg){
 }
 
 // ---------- الحالة ----------
-let S = null, FILTER = null, QUERY = "";
+let S = null, FILTER = null, QUERY = "", DIRTY = false;
+// التحديث التلقائي ما بيمسح شي إنت عم تكتبه بالموافقات
+function autoLoad(){ if (!document.hidden && S && !DIRTY && !$("#sheet").open) load().catch(() => {}); }
 async function load(){
   S = await api("/api/state");
   $("#login").hidden = true; $("#app").hidden = false;
   render();
 }
 function render(){
+  DIRTY = false;
   renderTop(); renderString(); renderApprovals(); renderTasks(); renderLeads(); renderTeam(); renderPosts();
   $("#report").textContent = S.report || "لسا ما طلع تقرير. اكبس «طلّع تقرير هلأ» فوق.";
   $("#reportAt").textContent = S.report_at ? "طلع " + fmtDay(S.report_at) + " الساعة " + fmtTime(S.report_at) + ". المدير بيطلّع تقرير كل يوم الساعة 8 مساءً." : "المدير بيطلّع تقرير كل يوم الساعة 8 مساءً.";
@@ -645,8 +648,9 @@ $("#repBtn").onclick = () => act($("#repBtn"), "/api/report", {}, "طلع الت
 $("#q").addEventListener("input", (e) => { QUERY = e.target.value.trim(); renderLeads(); });
 $("#sheetClose").onclick = () => $("#sheet").close();
 $("#sheet").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && S) load().catch(() => {}); });
-setInterval(() => { if (!document.hidden && S && !$("#sheet").open) load().catch(() => {}); }, 60000);
+$("#approvals").addEventListener("input", () => { DIRTY = true; });
+document.addEventListener("visibilitychange", autoLoad);
+setInterval(autoLoad, 60000);
 
 load().catch((e) => showLogin(e instanceof AuthError ? "" : e.message));
 

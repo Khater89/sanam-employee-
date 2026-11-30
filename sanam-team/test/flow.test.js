@@ -150,6 +150,11 @@ test("السيرفر: التحقق من فيسبوك واللوحة محمية",
     const st = await r.json();
     assert.ok(Array.isArray(st.activity));
     assert.equal(typeof st.mode.dryRun, "boolean");
+    // دفعة بوستات معلّقة لازم تضل بالحالة حتى لو في بوستات منشورة كثير بعدها
+    const pend = await store.insert("posts", { kind: "x", status: "pending", due_at: new Date().toISOString(), data: { text: "p" } });
+    for (let i = 0; i < 45; i++) await store.insert("posts", { kind: "x", status: "published", due_at: new Date().toISOString(), data: { text: "x" } });
+    r = await fetch(`${base}/api/state`, { headers: { Authorization: "Bearer adm" } });
+    assert.ok((await r.json()).posts.some((p) => p.id === pend.id));
     r = await fetch(`${base}/api/leads/999`, { headers: { Authorization: "Bearer adm" } });
     assert.equal(r.status, 404);
   } finally {
