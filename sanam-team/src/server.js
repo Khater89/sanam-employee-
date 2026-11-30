@@ -76,7 +76,17 @@ export function makeServer({ team, store, cfg = config }) {
         if (!isAdmin(req, cfg)) return send(res, 401, { error: "unauthorized" });
         const body = req.method === "POST" ? JSON.parse((await readBody(req, 1e5)).toString("utf8") || "{}") : {};
         let m;
-        if (path === "/api/state") return send(res, 200, await state(store));
+        if (path === "/api/state") return send(res, 200, await state(store, cfg));
+        if ((m = path.match(/^\/api\/leads\/(\d+)$/)) && req.method === "GET") {
+          const id = Number(m[1]);
+          const lead = await store.get("leads", id);
+          if (!lead || lead.kind !== "lead") return send(res, 404, { error: "الزبون مش موجود" });
+          const [messages, tasks] = await Promise.all([
+            store.find("messages", { lead_id: id }, { desc: true, limit: 60 }),
+            store.find("tasks", { lead_id: id }, { desc: true, limit: 30 }),
+          ]);
+          return send(res, 200, { lead, messages: messages.reverse(), tasks });
+        }
         if ((m = path.match(/^\/api\/approvals\/(\d+)$/)) && req.method === "POST") {
           return send(res, 200, await team.decide(Number(m[1]), !!body.approve, { note: body.note, price: Number(body.price) || undefined }));
         }
@@ -114,13 +124,27 @@ function pick(body) {
   return out;
 }
 
-async function state(store) {
-  const [leads, approvals, tasks, posts, reports] = await Promise.all([
+async function state(store, cfg) {
+  const [leads, approvals, tasks, openPosts, published, reports, log] = await Promise.all([
     store.find("leads", { kind: "lead" }, { desc: true, limit: 200 }),
     store.find("approvals", { status: "pending" }),
     store.find("tasks", { status: "open" }),
+    // كل البوستات المفتوحة بدون حد (دفعات الموافقة لازم تنعرض كاملة)، والمنشور آخر 20 بس
     store.find("posts", { status: ["pending", "approved", "failed"] }),
+    store.find("posts", { status: "published" }, { desc: true, limit: 20 }),
     store.find("log", { status: "daily_report" }, { desc: true, limit: 1 }),
+    store.find("log", {}, { desc: true, limit: 80 }),
   ]);
-  return { stages: STAGES, leads, approvals, tasks, posts, report: reports[0]?.data?.text || "" };
+  const posts = [...openPosts, ...published];
+  // نشاط الموظفين: بدون مهام المجدول الداخلية، وبدون تفاصيل ثقيلة
+  const activity = log
+    .filter((l) => l.kind !== "scheduler")
+    .slice(0, 40)
+    .map((l) => ({ id: l.id, agent: l.kind, action: l.status, at: l.created_at, lead_id: l.data?.lead_id ?? null, ok: l.data?.ok, error: l.data?.error || null }));
+  return {
+    stages: STAGES, leads, approvals, tasks, posts, activity,
+    report: reports[0]?.data?.text || "",
+    report_at: reports[0]?.created_at || null,
+    mode: { dryRun: !!cfg.dryRun, samaAutoPublish: !!cfg.samaAutoPublish, nourEnabled: cfg.nourEnabled !== false },
+  };
 }
