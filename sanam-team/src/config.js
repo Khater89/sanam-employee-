@@ -9,6 +9,7 @@ export const config = {
 
   // Claude
   model: env.CLAUDE_MODEL || "claude-opus-5-5",
+  claudeReady: !!env.ANTHROPIC_API_KEY,
 
   // Meta (فيسبوك ومسنجر)
   graphVersion: env.GRAPH_VERSION || "v23.0",

@@ -211,3 +211,39 @@ test("بعد التركيب: مهام المتابعة كلها بتظهر لع�
   assert.equal(tasks.length, 4);
   assert.ok(tasks.every((t) => t.data.owner === "owner"));
 });
+
+test("المحادثة مع الموظفين من اللوحة", async () => {
+  const store = memoryStore();
+  const client = fakeClaude([{ match: sysHas("بتحكي مع عبد الرحمن"), reply: () => text("أهلين، ما في زبائن لسا.") }]);
+  const team = makeTeam({ store, meta: fakeMeta(), client });
+  const cfg = { adminToken: "adm", claudeReady: true };
+  const srv = makeServer({ team, store, cfg, client }).listen(0);
+  const base = `http://localhost:${srv.address().port}`;
+  const post = (b) => fetch(`${base}/api/chat`, { method: "POST", headers: { Authorization: "Bearer adm" }, body: JSON.stringify(b) });
+  try {
+    let r = await post({ agent: "hacker", messages: [{ role: "user", text: "هاي" }] });
+    assert.equal(r.status, 400);
+    r = await post({ agent: "manager", messages: [{ role: "assistant", text: "x" }] });
+    assert.equal(r.status, 400);
+    r = await post({ agent: "manager", messages: [{ role: "user", text: "شو الوضع؟" }] });
+    assert.equal(r.status, 200);
+    assert.match((await r.json()).text, /أهلين/);
+    const logs = await store.find("log", { status: "owner_chat" });
+    assert.equal(logs.length, 1);
+  } finally {
+    srv.close();
+  }
+});
+
+test("المحادثة بدون مفتاح Claude بترد رسالة واضحة", async () => {
+  const store = memoryStore();
+  const team = makeTeam({ store, meta: fakeMeta(), client: fakeClaude([]) });
+  const srv = makeServer({ team, store, cfg: { adminToken: "adm" } }).listen(0);
+  try {
+    const r = await fetch(`http://localhost:${srv.address().port}/api/chat`, { method: "POST", headers: { Authorization: "Bearer adm" }, body: JSON.stringify({ agent: "sama", messages: [{ role: "user", text: "هاي" }] }) });
+    assert.equal(r.status, 503);
+    assert.match((await r.json()).error, /ANTHROPIC_API_KEY/);
+  } finally {
+    srv.close();
+  }
+});

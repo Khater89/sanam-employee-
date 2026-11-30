@@ -5,6 +5,7 @@ import { config } from "./config.js";
 import { verifySignature, parseWebhook } from "./meta.js";
 import { STAGES } from "./lead.js";
 import { ADMIN_HTML } from "./admin-page.js";
+import { makeChat, cleanHistory, CHAT_AGENTS } from "./agents/chat.js";
 
 function readBody(req, limit = 1e6) {
   return new Promise((resolve, reject) => {
@@ -39,7 +40,8 @@ function isAdmin(req, cfg) {
   return sameSecret(h.replace(/^Bearer\s+/i, ""), cfg.adminToken);
 }
 
-export function makeServer({ team, store, cfg = config }) {
+export function makeServer({ team, store, cfg = config, client }) {
+  const chat = makeChat({ store, log: team.log, client, team });
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://x");
     const path = url.pathname;
@@ -105,6 +107,13 @@ export function makeServer({ team, store, cfg = config }) {
           await store.update("posts", p.id, { data: { text: String(body.text || p.data.text) } });
           return send(res, 200, { ok: true });
         }
+        if (path === "/api/chat" && req.method === "POST") {
+          if (!CHAT_AGENTS[body.agent]) return send(res, 400, { error: "الموظف مش معروف" });
+          if (!cfg.claudeReady) return send(res, 503, { error: "الموظفين لسا مش موصولين بـ Claude. لازم تحط ANTHROPIC_API_KEY بإعدادات Railway." });
+          const history = cleanHistory(body.messages);
+          if (!history.length) return send(res, 400, { error: "اكتب رسالتك" });
+          return send(res, 200, { text: await chat(body.agent, history) });
+        }
         if (path === "/api/sama/plan" && req.method === "POST") return send(res, 200, { ids: await team.sama.planWeek() });
         if (path === "/api/report" && req.method === "POST") return send(res, 200, { text: await team.dailyReport() });
       }
@@ -145,6 +154,6 @@ async function state(store, cfg) {
     stages: STAGES, leads, approvals, tasks, posts, activity,
     report: reports[0]?.data?.text || "",
     report_at: reports[0]?.created_at || null,
-    mode: { dryRun: !!cfg.dryRun, samaAutoPublish: !!cfg.samaAutoPublish, nourEnabled: cfg.nourEnabled !== false },
+    mode: { claudeReady: !!cfg.claudeReady, facebookReady: !!(cfg.pageToken && cfg.pageId), dryRun: !!cfg.dryRun, samaAutoPublish: !!cfg.samaAutoPublish, nourEnabled: cfg.nourEnabled !== false },
   };
 }

@@ -164,7 +164,7 @@ summary{cursor:pointer;font-weight:500;font-size:14px;color:var(--sprout);paddin
 
 /* ---------- الفريق ---------- */
 .team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
-.member{padding:11px 14px;border-bottom:1px solid var(--line)}
+.member{padding:11px 14px}
 .member:nth-child(odd){border-inline-end:1px solid var(--line)}
 .member b{font-weight:600;font-size:14.5px}
 .member .r{font-size:12.5px;color:var(--mute);line-height:1.5}
@@ -217,6 +217,7 @@ dialog.sheet::backdrop{background:rgba(9,22,11,.45)}
 .bub{max-width:86%;padding:8px 12px;border-radius:12px;font-size:14px;white-space:pre-wrap;line-height:1.75}
 .bub.in{background:var(--bg);justify-self:start;border-start-start-radius:4px}
 .bub.out{background:var(--ok-bg);justify-self:end;border-start-end-radius:4px}
+.bub.err{outline:1px dashed var(--bad)}
 .bub .w{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
 
 /* ---------- الدخول ---------- */
@@ -229,6 +230,51 @@ dialog.sheet::backdrop{background:rgba(9,22,11,.45)}
 .login .field{width:100%}
 .login .btn{width:100%;margin-top:12px}
 .login .err{color:var(--bad);font-size:13.5px;margin-top:8px}
+
+/* ---------- شو لازم تعمل هلأ ---------- */
+.now{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-m);overflow:hidden}
+.now-h{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.now-h h2{margin:0}
+.todo{display:flex;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+.todo:last-child{border-bottom:0}
+.todo .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--amber)}
+.todo.setup .dot{background:var(--bad)}
+.todo.calm .dot{background:var(--leaf)}
+.todo .t{flex:1;min-width:0}
+.todo .t b{display:block;font-weight:600}
+.todo .t span{font-size:13.5px;color:var(--mute)}
+.ask{display:flex;gap:8px;padding:14px 18px;background:var(--bg);border-top:1px solid var(--line);flex-wrap:wrap}
+.ask .field{flex:1 1 240px}
+.ask label{flex-basis:100%;font-weight:600;font-size:14px}
+.hint{font-size:12.5px;color:#BFD3B1;margin:8px 0 0}
+
+/* ---------- المساعدة والمحادثة ---------- */
+dialog.help{border:0;border-radius:var(--radius-m);padding:0;width:min(560px,calc(100% - 32px));background:var(--paper);color:var(--text)}
+dialog.help::backdrop{background:rgba(9,22,11,.5)}
+.help-b{padding:22px 24px}
+.help-b h3{margin:0 0 6px;font-size:20px}
+.help-b ol{margin:14px 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:14px}
+.help-b li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.help-b li::before{content:counter(s);font:700 18px/34px var(--f-kufi);text-align:center;width:34px;height:34px;border-radius:50%;background:var(--ink-green);color:#fff}
+.help-b li b{display:block}
+.help-b li span{color:var(--mute);font-size:14px}
+.who-pick{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line)}
+.who-pick button{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:4px 12px;cursor:pointer;font-size:13.5px}
+.who-pick button[aria-pressed="true"]{background:var(--ink-green);border-color:var(--ink-green);color:#fff}
+.chat-log{padding:14px 18px;display:grid;gap:10px;align-content:start;min-height:200px}
+.chat-intro{color:var(--mute);font-size:14px}
+.chat-intro button{margin:6px 0 0 6px}
+.chat-form{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 18px;display:flex;gap:8px}
+.chat-form textarea{flex:1;min-height:46px;max-height:140px;resize:vertical}
+.sheet.chat{display:none;flex-direction:column}
+.sheet.chat[open]{display:flex}
+.sheet.chat .sheet-scroll{flex:1;overflow-y:auto}
+.member{cursor:pointer;background:transparent;border:0;border-bottom:1px solid var(--line);text-align:start;width:100%}
+.member:hover{background:var(--bg)}
+.member .talk{font-size:12.5px;color:var(--sprout);margin-top:2px}
+.fab{position:fixed;inset-inline-start:16px;bottom:16px;z-index:5;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+@media (min-width:901px){.fab{display:none}}
+@media (max-width:900px){#chatBtn{display:none} main{padding-bottom:90px}}
 
 /* ---------- تنبيه ---------- */
 .toast{position:fixed;inset-inline-start:50%;bottom:20px;transform:translateX(50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:var(--radius-s);font-size:14px;z-index:20;max-width:calc(100% - 32px)}
@@ -256,16 +302,28 @@ dialog.sheet::backdrop{background:rgba(9,22,11,.45)}
     <span class="mode" id="mode"></span>
     <span class="grow"></span>
     <span class="today" id="today"></span>
-    <button class="btn" id="planBtn" type="button">اكتب بوستات الأسبوع</button>
-    <button class="btn" id="repBtn" type="button">طلّع تقرير هلأ</button>
+    <button class="btn" id="helpBtn" type="button">كيف بستعملها؟</button>
+    <button class="btn" id="chatBtn" type="button">احكي مع الفريق</button>
   </div>
   <div class="string-wrap" aria-label="مسار الزبائن">
     <div class="string" id="string"></div>
     <div class="string-side" id="stringSide"></div>
+    <p class="hint">هاي طريق الزبون من أول ما يحكي معنا لحد ما ينركّبله: كل مربع مرحلة، والرقم عدد الزبائن فيها. اكبس على مربع لتشوف زبائنه تحت.</p>
   </div>
 </header>
 
 <main>
+  <section class="full now" aria-labelledby="hNow">
+    <div class="now-h"><h2 id="hNow">شو لازم تعمل هلأ</h2>
+      <span class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn quiet" id="planBtn" type="button">خلّي سما تكتب بوستات الأسبوع</button><button class="btn quiet" id="repBtn" type="button">طلّع تقرير هلأ</button></span></div>
+    <div id="todo"></div>
+    <form class="ask" id="askForm">
+      <label for="askText">بدك تطلب إشي من الفريق؟ اكتبه هون والمدير بيرد عليك</label>
+      <input class="field" id="askText" placeholder="مثلاً: شو صار مع أبو خالد؟ أو: خلّي سما تكتب بوست عن المزارع" autocomplete="off">
+      <button class="btn go" type="submit">ابعت للمدير</button>
+    </form>
+  </section>
+
   <div class="col">
     <section aria-labelledby="hApprovals">
       <h2 id="hApprovals">بدها قرارك <span class="count num" id="cApprovals"></span></h2>
@@ -292,7 +350,7 @@ dialog.sheet::backdrop{background:rgba(9,22,11,.45)}
 
     <section aria-labelledby="hTeam">
       <h2 id="hTeam">الفريق</h2>
-      <p class="lede">آخر شي عمله كل موظف.</p>
+      <p class="lede">آخر شي عمله كل موظف. اكبس على أي واحد لتحكي معه.</p>
       <div class="panel"><div class="team" id="team"></div><ul class="feed" id="feed"></ul></div>
     </section>
 
@@ -318,6 +376,35 @@ dialog.sheet::backdrop{background:rgba(9,22,11,.45)}
   <div class="sheet-b" id="sheetBody"></div>
 </dialog>
 
+<dialog class="help" id="help" aria-labelledby="helpTitle">
+  <div class="help-b">
+    <h3 id="helpTitle">أهلين بغرفة فريق سنام</h3>
+    <p class="mute" style="margin:0">هون بتشوف شغل الموظفين الآليين، وبتوافق على اللي بدها موافقتك. هم بيشتغلوا لحالهم، وإنت بتقرر.</p>
+    <ol>
+      <li><div><b>ابدأ من «شو لازم تعمل هلأ»</b><span>فوق الصفحة. كل سطر فيه شغلة بتستناك، واكبس الزر جنبه بيوديك عليها.</span></div></li>
+      <li><div><b>وافق أو ارفض</b><span>بقسم «بدها قرارك»: عروض الأسعار وبوستات سما. ولا إشي بيوصل زبون أو بينزل على فيسبوك قبل ما تكبس «اعتمد».</span></div></li>
+      <li><div><b>اكبس على أي زبون</b><span>بتفتحلك بطاقته: معلوماته، التصميم، السعر، والمحادثة معه. ومن هناك بتحكي «تم الاتفاق» أو «انركّب» أو «ما كمّل».</span></div></li>
+      <li><div><b>احكي مع أي موظف</b><span>زر «احكي مع الفريق» فوق، أو اكبس على اسم الموظف بقسم «الفريق». اسأله أو اطلب منه بالعامي.</span></div></li>
+    </ol>
+    <button class="btn go" type="button" id="helpClose" style="width:100%">تمام، فهمت</button>
+  </div>
+</dialog>
+
+<dialog class="sheet chat" id="chat" aria-labelledby="chatTitle">
+  <div class="sheet-h">
+    <div><h3 id="chatTitle">احكي مع الفريق</h3><div class="s" id="chatSub"></div></div>
+    <button class="x" type="button" id="chatClose" aria-label="سكّر">×</button>
+  </div>
+  <div class="who-pick" id="whoPick" role="group" aria-label="اختار الموظف"></div>
+  <div class="sheet-scroll"><div class="chat-log" id="chatLog" aria-live="polite"></div></div>
+  <form class="chat-form" id="chatForm">
+    <textarea class="field" id="chatText" placeholder="اكتب رسالتك…" aria-label="رسالتك"></textarea>
+    <button class="btn go" type="submit" id="chatSend">ابعت</button>
+  </form>
+</dialog>
+
+<button class="btn go fab" type="button" id="fab">احكي مع الفريق</button>
+
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -330,7 +417,7 @@ const TEAM = [
   ["projects","خطة المشروع والتراخيص"],["aftersales","المتابعة بعد التركيب"],["manager","التوزيع والمهل والتقرير"],["finance","الدفعات والتكلفة"]];
 const ACT = {classify_comment:"صنّفت تعليق",comment_flow:"ردّت على تعليق",guard_block:"وقّف الفحص نص قبل ما يطلع",hide_spam:"خبّت تعليق سبام",
   messenger_reply:"ردّت على المسنجر",design:"صمّم نظام",quote_draft:"جهّز مسودة عرض",draft_post:"كتبت مسودة بوست",post_failed:"ما قدرت تكتب بوست سليم",
-  published:"نشرت بوست",publish_failed:"النشر ما زبط",agent_error:"صار خطأ عند موظف",loop_guard:"وقّف تحويلات زيادة",advance_failed:"ما قدر يحوّل البطاقة",
+  published:"نشرت بوست",owner_chat:"حكى معك",publish_failed:"النشر ما زبط",agent_error:"صار خطأ عند موظف",loop_guard:"وقّف تحويلات زيادة",advance_failed:"ما قدر يحوّل البطاقة",
   event_failed:"حدث من فيسبوك ما انعالج",daily_report:"طلّع التقرير اليومي",plan:"عمل خطة مشروع",schedule:"جدول متابعات"};
 const ERR_ACTS = new Set(["post_failed","publish_failed","agent_error","advance_failed","event_failed","guard_block"]);
 const A_LABEL = {name:"الاسم",phone:"الهاتف",area:"المنطقة",property:"المكان",system:"النظام",goal:"الهدف",bill_jd:"الفاتورة الشهرية",kwh_month:"الاستهلاك الشهري",
@@ -397,17 +484,37 @@ async function act(btn, path, body, okMsg){
 // ---------- الحالة ----------
 let S = null, FILTER = null, QUERY = "", DIRTY = false;
 // التحديث التلقائي ما بيمسح شي إنت عم تكتبه بالموافقات
-function autoLoad(){ if (!document.hidden && S && !DIRTY && !$("#sheet").open) load().catch(() => {}); }
+function autoLoad(){ if (!document.hidden && S && !DIRTY && !$("#sheet").open && !$("#chat").open) load().catch(() => {}); }
 async function load(){
+  const first = !S;
   S = await api("/api/state");
   $("#login").hidden = true; $("#app").hidden = false;
   render();
+  if (first) firstVisitHelp();
 }
 function render(){
   DIRTY = false;
+  renderNow();
   renderTop(); renderString(); renderApprovals(); renderTasks(); renderLeads(); renderTeam(); renderPosts();
   $("#report").textContent = S.report || "لسا ما طلع تقرير. اكبس «طلّع تقرير هلأ» فوق.";
   $("#reportAt").textContent = S.report_at ? "طلع " + fmtDay(S.report_at) + " الساعة " + fmtTime(S.report_at) + ". المدير بيطلّع تقرير كل يوم الساعة 8 مساءً." : "المدير بيطلّع تقرير كل يوم الساعة 8 مساءً.";
+}
+function go(sel){ const t = $(sel); if (t) { t.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); } }
+function renderNow(){
+  const box = $("#todo"); box.replaceChildren();
+  const m = S.mode || {}, items = [];
+  const add = (cls, title, sub, btnText, fn) => items.push(el("div", {class: "todo " + cls}, el("i", {class: "dot"}), el("div", {class: "t"}, el("b", {text: title}), sub ? el("span", {text: sub}) : null), btnText ? el("button", {class: "btn", type: "button", text: btnText, onclick: fn}) : null));
+  if (!m.claudeReady) add("setup", "الموظفين لسا نايمين: ناقص مفتاح Claude", "حط ANTHROPIC_API_KEY بإعدادات Railway (Variables). بدونه ما حدا منهم بيرد أو بيكتب.");
+  if (!m.facebookReady) add("setup", "فيسبوك لسا مش موصول", "لما يجهز تطبيق Meta وتوكن صفحة سنام، نور بتبلّش ترد على التعليقات والمسنجر، وسما بتنشر.");
+  const quotes = S.approvals.filter((a) => a.kind === "quote"), batches = S.approvals.filter((a) => a.kind === "post_batch");
+  if (quotes.length) add("", quotes.length === 1 ? "عرض سعر بستنى موافقتك" : quotes.length + " عروض أسعار بستنوا موافقتك", "شوف السعر والنص، وبعدين اعتمده أو ارجعه للتسعير بملاحظة.", "افتح العروض", () => go("#hApprovals"));
+  if (batches.length) add("", "بوستات سما للأسبوع جاهزة", "اقرأها، عدّل إذا بدك، واعتمدها مرة وحدة. ما بتنزل قبل موافقتك.", "افتح البوستات", () => go("#hApprovals"));
+  const mine = S.tasks.filter((t) => t.data.owner === "owner");
+  if (mine.length) add("", mine.length === 1 ? "عندك مهمة وحدة" : "عندك " + mine.length + " مهام", mine[0].data.title, "افتح المهام", () => go("#hTasks"));
+  const stuck = S.leads.filter((l) => l.status === "needs_owner");
+  for (const l of stuck.slice(0, 3)) add("", "زبون محتاجك: " + (l.data.a?.name || "#" + l.id), l.data.flag || "الموظفين وقفوا وبدهم قرارك.", "افتح بطاقته", () => openLead(l.id));
+  if (!items.length || items.every((x) => x.classList.contains("setup"))) add("calm", "ما في إشي بستناك هلأ", S.leads.length ? "الفريق شغّال. بترجع لهون لما يصير في عرض أو بوستات أو زبون محتاجك." : "لسا ما إجا زبائن. أول ما حد يحكي معنا على فيسبوك بيطلع هون.");
+  box.append(...items);
 }
 function renderTop(){
   const m = S.mode || {};
@@ -415,7 +522,7 @@ function renderTop(){
   mode.textContent = m.dryRun ? "وضع تجربة: ولا شي بيروح لفيسبوك" : "شغّال على صفحة سنام";
   mode.classList.toggle("live", !m.dryRun);
   $("#today").textContent = fmtDay(new Date().toISOString());
-  $("#planBtn").hidden = false;
+
 }
 
 function stageCount(k){ return S.leads.filter((l) => l.status === k).length; }
@@ -608,8 +715,9 @@ function renderTeam(){
   const box = $("#team"); box.replaceChildren();
   for (const [k, role] of TEAM) {
     const last = S.activity.find((x) => x.agent === k);
-    box.append(el("div", {class: "member"}, el("b", {text: WHO[k]}), el("div", {class: "r", text: role}),
-      el("div", {class: "last" + (last && (ERR_ACTS.has(last.action) || last.ok === false) ? " err" : "")}, last ? (ACT[last.action] || last.action) + "، " + ago(last.at) : el("span", {class: "mute", text: "ما اشتغل لسا"}))));
+    box.append(el("button", {class: "member", type: "button", onclick: () => openChat(k), "aria-label": "احكي مع " + WHO[k]}, el("b", {text: WHO[k]}), el("div", {class: "r", text: role}),
+      el("div", {class: "last" + (last && (ERR_ACTS.has(last.action) || last.ok === false) ? " err" : "")}, last ? (ACT[last.action] || last.action) + "، " + ago(last.at) : el("span", {class: "mute", text: "ما اشتغل لسا"})),
+      el("div", {class: "talk", text: "احكي معه"})));
   }
   const feed = $("#feed"); feed.replaceChildren();
   for (const x of S.activity.slice(0, 12)) {
@@ -635,6 +743,67 @@ function renderPosts(){
     box.append(row);
   }
 }
+
+// ---------- المحادثة ----------
+const CHAT_WHO = ["manager","sama","nour","engineer","pricing","projects","aftersales","finance"];
+const CHAT_INTRO = {manager: "المدير بيعرف وين واصل كل زبون. اسأله عن أي إشي، أو اطلب منه تقرير.",
+  sama: "سما بتكتب بوستات فيسبوك. اطلب منها بوستات الأسبوع أو اسألها عن فكرة.",
+  nour: "نور بترد على التعليقات والمسنجر. اسألها شو بيسألوا الناس أو كيف بترد.",
+  engineer: "المهندس بيصمم الأنظمة. اسأله عن تصميم زبون أو عن قواعد الهيئة.",
+  pricing: "التسعير بيجهز العروض. اسأله كيف طلع سعر عرض معيّن.",
+  projects: "المشاريع والتراخيص: خطوات المشروع بعد ما الزبون يتفق.",
+  aftersales: "ما بعد البيع: المتابعة بعد التركيب والتنظيف والتقييم.",
+  finance: "المالية: الدفعات وتكلفة الموظفين."};
+const SUGGEST = {manager: ["شو الوضع اليوم؟", "مين الزبائن اللي متأخرين؟", "طلّعلي تقرير"], sama: ["اكتبي بوستات الأسبوع", "شو أفكارك لبوست عن الشتا؟"], nour: ["شو أكثر سؤال بيسألوه الناس؟"], engineer: ["كيف بتصمم نظام لمزرعة؟"], pricing: ["كيف بتحسب السعر؟"], projects: ["شو خطوات الترخيص؟"], aftersales: ["شو بتعمل بعد التركيب؟"], finance: ["كيف الدفعات بتتقسم؟"]};
+let CHAT_AGENT = "manager";
+const CHATS = {};
+try { Object.assign(CHATS, JSON.parse(sessionStorage.getItem("sanam_chats") || "{}")); } catch (e) {}
+function saveChats(){ try { sessionStorage.setItem("sanam_chats", JSON.stringify(CHATS)); } catch (e) {} }
+function openChat(agent, firstMsg){
+  CHAT_AGENT = agent || CHAT_AGENT;
+  const dlg = $("#chat"); if (!dlg.open) dlg.showModal();
+  renderChat();
+  if (firstMsg) sendChat(firstMsg); else $("#chatText").focus();
+}
+function renderChat(){
+  const pick = $("#whoPick"); pick.replaceChildren(...CHAT_WHO.map((k) => el("button", {type: "button", "aria-pressed": String(k === CHAT_AGENT), text: WHO[k], onclick: () => { CHAT_AGENT = k; renderChat(); }})));
+  $("#chatTitle").textContent = "احكي مع " + WHO[CHAT_AGENT];
+  $("#chatSub").textContent = S && S.mode && !S.mode.claudeReady ? "الموظفين لسا مش موصولين بـ Claude، فما رح يردوا." : "بيرد عليك من ملف تدريبه ومن حالة الشغل هلأ.";
+  const log = $("#chatLog"), msgs = CHATS[CHAT_AGENT] || [];
+  log.replaceChildren();
+  if (!msgs.length) log.append(el("div", {class: "chat-intro"}, el("div", {text: CHAT_INTRO[CHAT_AGENT]}),
+    el("div", {}, ...(SUGGEST[CHAT_AGENT] || []).map((q) => el("button", {class: "btn quiet", type: "button", text: q, onclick: () => sendChat(q)})))));
+  for (const m of msgs) log.append(el("div", {class: "bub " + (m.role === "user" ? "out" : "in") + (m.err ? " err" : "")}, m.text, el("span", {class: "w", text: m.role === "user" ? "إنت" : WHO[CHAT_AGENT]})));
+  log.parentElement.scrollTop = log.parentElement.scrollHeight;
+}
+async function sendChat(text){
+  text = (text || "").trim(); if (!text) return;
+  const agent = CHAT_AGENT, msgs = (CHATS[agent] ||= []);
+  msgs.push({role: "user", text}); $("#chatText").value = ""; saveChats(); renderChat();
+  const btn = $("#chatSend"); btn.disabled = true;
+  $("#chatLog").append(el("div", {class: "bub in", id: "typing"}, "عم يكتب…"));
+  try {
+    const r = await api("/api/chat", {agent, messages: msgs.filter((m) => !m.err).map(({role, text}) => ({role, text}))});
+    msgs.push({role: "assistant", text: r.text});
+    load().catch(() => {});
+  } catch (e) {
+    if (e instanceof AuthError) { $("#chat").close(); return showLogin("انتهت الجلسة، ادخل مرة ثانية."); }
+    msgs.pop(); msgs.push({role: "user", text, err: true});
+    toast(e.message, true);
+  } finally { btn.disabled = false; saveChats(); if (CHAT_AGENT === agent) renderChat(); }
+}
+$("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); sendChat($("#chatText").value); });
+$("#chatText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat($("#chatText").value); } });
+$("#chatClose").onclick = () => $("#chat").close();
+$("#chat").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$("#chatBtn").onclick = () => openChat();
+$("#fab").onclick = () => openChat();
+$("#askForm").addEventListener("submit", (e) => { e.preventDefault(); const t = $("#askText").value; if (!t.trim()) return $("#askText").focus(); $("#askText").value = ""; openChat("manager", t); });
+
+// ---------- المساعدة ----------
+$("#helpBtn").onclick = () => $("#help").showModal();
+$("#helpClose").onclick = () => { $("#help").close(); try { localStorage.setItem("sanam_help_seen", "1"); } catch (e) {} };
+function firstVisitHelp(){ let seen = false; try { seen = !!localStorage.getItem("sanam_help_seen"); } catch (e) {} if (!seen && !$("#help").open) $("#help").showModal(); }
 
 // ---------- الدخول والأزرار ----------
 function showLogin(msg){ $("#app").hidden = true; $("#login").hidden = false; $("#loginErr").textContent = msg || ""; $("#tok").focus(); }
@@ -666,6 +835,13 @@ function demoApi(path, body){
   if ((m = path.match(/^\/api\/approvals\/(\d+)$/))) { D.approvals = D.approvals.filter((a) => a.id !== +m[1]); return Promise.resolve({ok: true}); }
   if ((m = path.match(/^\/api\/tasks\/(\d+)\/done$/))) { D.tasks = D.tasks.filter((t) => t.id !== +m[1]); return Promise.resolve({ok: true}); }
   if ((m = path.match(/^\/api\/leads\/(\d+)\/stage$/))) { const l = D.leads.find((x) => x.id === +m[1]); l.status = body.stage; l.updated_at = new Date().toISOString(); return Promise.resolve({ok: true}); }
+  if (path === "/api/chat") {
+    const last = body.messages[body.messages.length - 1].text;
+    const reply = body.agent === "manager"
+      ? "أهلين عبد الرحمن. هلأ في 9 زبائن: أبو خالد (مزرعة بمادبا) عرضه جاهز 6,850 دينار وبستنى موافقتك، ومحل الياسمين بالزرقاء بدو قرارك لأنه تجاري وطالب مربوط. وعندك تذكير تبعت عرض م. سامر على الواتساب.\n\n(هاد رد تجريبي. بالنظام الحقيقي بيجاوب على سؤالك: «" + last + "»)"
+      : "أهلين 🌞 هاد رد تجريبي من " + WHO[body.agent] + ". بالنظام الحقيقي بجاوبك من ملف تدريبي ومن شغل اليوم.";
+    return new Promise((r) => setTimeout(() => r({text: reply}), 700));
+  }
   return Promise.resolve({ok: true});
 }
 function makeDemo(){
@@ -688,7 +864,7 @@ function makeDemo(){
     L(6, "installed", 400, {channel: "referral", a: {name: "مزرعة الشونة", area: "الشونة الجنوبية", property: "farm", system: "offgrid"}, b: {stype: "pump", kwp: 18}, c: {price_jd: 9400}}),
   ];
   return {
-    stages: st, leads, mode: {dryRun: true, samaAutoPublish: false, nourEnabled: true},
+    stages: st, leads, mode: {claudeReady: true, facebookReady: false, dryRun: true, samaAutoPublish: false, nourEnabled: true},
     approvals: [
       {id: 31, kind: "quote", lead_id: 14, data: {price_jd: 6850, tool_low: 6100, tool_typical: 6600, tool_high: 7400, margin_pct: 19, payback_years: 3.5,
         notes_for_owner: "المضخة الحالية ديزل. حسبت التوفير على سعر الديزل الحالي، وما حسبت صيانة المولد.",
