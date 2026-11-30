@@ -147,6 +147,11 @@ test("السيرفر: التحقق من فيسبوك واللوحة محمية",
     assert.equal(r.status, 401);
     r = await fetch(`${base}/api/state`, { headers: { Authorization: "Bearer adm" } });
     assert.equal(r.status, 200);
+    const st = await r.json();
+    assert.ok(Array.isArray(st.activity));
+    assert.equal(typeof st.mode.dryRun, "boolean");
+    r = await fetch(`${base}/api/leads/999`, { headers: { Authorization: "Bearer adm" } });
+    assert.equal(r.status, 404);
   } finally {
     srv.close();
   }
