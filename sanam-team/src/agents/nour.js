@@ -190,6 +190,8 @@ export function makeNour({ store, meta, log, client, today = () => ammanNow().da
     if (escalate) {
       note(lead, "nour", `بحاجة لعبد الرحمن: ${escalate}`);
       lead.flag = escalate;
+      // التحويل التلقائي بيوقف لحد ما عبد الرحمن يشوفها
+      if (["new", "qualifying", "qualified"].includes(stage)) stage = "needs_owner";
     }
     if (handoff) {
       note(lead, "nour", `تحويل للواتساب: ${handoff}`);

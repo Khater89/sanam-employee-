@@ -10,7 +10,8 @@ const ALWAYS = [
   { re: /موعد\s*التركيب\s*(بكرا|بكرة|يوم|الساعة)|بنركّ?ب\s*(لك|إلك)?\s*(بكرا|بكرة|خلال|بـ?\s*[0-9٠-٩])/i, why: "التزام بموعد تركيب" },
 ];
 
-const MONEY = /[0-9٠-٩][0-9٠-٩.,]*\s*(ألف\s*)?(دينار|د\.أ|JOD|JD)\b|ابتداء[ًا]?\s*من|أسعار\s*تبدأ|بين\s*[0-9٠-٩]+\s*و\s*[0-9٠-٩]+\s*(ألف|دينار)/i;
+// \b بـ JS بيفهم حروف إنجليزي بس، فبنستعمل lookahead على أي حرف أو رقم (يونيكود)
+const MONEY = /[0-9٠-٩][0-9٠-٩.,]*\s*(ألف\s*)?(دينار|د\.أ|JOD|JD)(?![\p{L}\p{N}])|ابتداء[ًا]?\s*من|أسعار\s*تبدأ|بين\s*[0-9٠-٩]+\s*و\s*[0-9٠-٩]+\s*(ألف|دينار)/iu;
 const PRICE_WORDS = /(بكلّ?ف|بيكلّ?ف|تكلفة\s*النظام|سعر\s*النظام|سعره|سعرها|السعر\s*(تقريب|حوالي|بحدود))/;
 const SAVING_NUMBER = /توفير\s*(بنسبة\s*)?[0-9٠-٩]+|[0-9٠-٩]+\s*[%٪]\s*توفير|بتوفّ?ر\s*[0-9٠-٩]+/;
 const COMMERCIAL = /(تجاري|محل|محلات|مكاتب|مكتب|شركات|مطاعم|مطعم|فنادق|فندق)/;
@@ -48,14 +49,14 @@ export function check(text, where, ctx = {}) {
 
   const words = text.trim().split(/\s+/).length;
   if (where === "post") {
-    if (MONEY.test(text) || /دينار|\bJD\b|\bJOD\b|السعر|بسعر/.test(text)) problems.push("سعر أو مبلغ ببوست");
+    if (MONEY.test(text) || /دينار|JOD|JD|السعر|بسعر/.test(text)) problems.push("سعر أو مبلغ ببوست");
     if (/خصم|عرض\s*خاص/.test(text)) problems.push("خصم أو عرض");
     if (/تعرفة|هيئة\s*تنظيم|EMRC|دعم\s*حكومي|إعفاء/.test(text)) problems.push("معلومة تعرفة أو هيئة بدون مصدر");
     if (!text.includes(SANAM.whatsapp) && !text.includes(SANAM.quoteLink)) problems.push("ما في دعوة تواصل");
     if (words < 25 || words > 180) problems.push(`طول البوست ${words} كلمة`);
   }
   if (where === "public") {
-    if (hasPrice(text) || /دينار|\bJD\b/.test(text)) problems.push("سعر بالرد العام");
+    if (hasPrice(text) || /دينار|JOD|JD/.test(text)) problems.push("سعر بالرد العام");
     if (/[0-9٠-٩]{7,}/.test(text.replace(SANAM.whatsapp, ""))) problems.push("رقم ببيانات شخصية بالرد العام");
     if (words > 40) problems.push("الرد العام طويل");
   }

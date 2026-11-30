@@ -54,10 +54,10 @@ export function makeOps({ store, log }) {
   async function onInstalled(row) {
     const lead = row.data;
     const dusty = ["farm", "industrial"].includes(lead.a.property);
-    await task(row.id, "baseline", 7, "قارن إنتاج أول أسبوع مع المحاكاة (تنبيه إذا أقل من 80%)");
+    await task(row.id, "baseline", 7, "قارن إنتاج أول أسبوع مع المحاكاة (تنبيه إذا أقل من 80%)", { owner: "owner" });
     await task(row.id, "review_request", 30, "اطلب تقييم وإحالة من الزبون، وموافقة على صور المشروع (مسودة رسالة)", { owner: "owner" });
-    await task(row.id, "monthly_check", 30, "فحص الإنتاج الشهري");
-    await task(row.id, "cleaning", dusty ? 60 : 180, "تذكير تنظيف الألواح حسب الغبار والإنتاج");
+    await task(row.id, "monthly_check", 30, "فحص الإنتاج الشهري", { owner: "owner" });
+    await task(row.id, "cleaning", dusty ? 60 : 180, "تذكير تنظيف الألواح حسب الغبار والإنتاج", { owner: "owner" });
     note(lead, "aftersales", "متابعة ما بعد البيع انجدولت");
     await log("aftersales", "schedule", { lead_id: row.id });
     return store.update("leads", row.id, { status: "installed", data: lead });

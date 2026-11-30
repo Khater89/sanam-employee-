@@ -151,3 +151,53 @@ test("السيرفر: التحقق من فيسبوك واللوحة محمية",
     srv.close();
   }
 });
+
+test("رسالتين من زبون جديد بنفس اللحظة: بطاقة وحدة", async () => {
+  const store = memoryStore();
+  const reply = { match: sysHas("وضع المسنجر"), reply: () => text("أنا نور، المساعدة الآلية لسنام. بيت ولا مزرعة؟") };
+  const team = makeTeam({ store, meta: fakeMeta(), client: fakeClaude([reply, { ...reply }]) });
+  await team.ingest([{ kind: "message", ref: "P1", data: { psid: "P1", mid: "a", text: "مرحبا" } }]);
+  const first = team.processEvents();
+  await team.ingest([{ kind: "message", ref: "P1", data: { psid: "P1", mid: "b", text: "بدي نظام" } }]);
+  await Promise.all([first, team.processEvents()]);
+  assert.equal((await store.find("leads", { kind: "lead" })).length, 1);
+  assert.equal((await store.find("events", { status: "done" })).length, 2);
+});
+
+test("نور حوّلت لعبد الرحمن: البطاقة بتوقف وما بتروح للمهندس", async () => {
+  const store = memoryStore();
+  const client = fakeClaude([
+    { match: (p) => p.messages.length === 1, reply: () => toolUse(["update_lead", { property: "home", area: "عمّان", system: "grid", bill_jd: 50, phase: "1ph" }], ["escalate_to_owner", { reason: "شكوى" }]) },
+    { match: sysHas("وضع المسنجر"), reply: () => text("أنا نور، المساعدة الآلية لسنام. بتأكدلك من عبد الرحمن وبرجعلك.") },
+  ]);
+  const team = makeTeam({ store, meta: fakeMeta(), client });
+  await team.ingest([{ kind: "message", ref: "P2", data: { psid: "P2", mid: "x", text: "عندي شكوى" } }]);
+  await team.processEvents();
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.equal(lead.status, "needs_owner");
+  assert.equal(lead.data.flag, "شكوى");
+});
+
+test("سعر معدّل من عبد الرحمن: الزبون بيشوف رقم واحد", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const team = makeTeam({ store, meta, client: fakeClaude([]) });
+  const row = await store.insert("leads", { kind: "lead", status: "priced", data: { a: {}, psid: "P3", c: { price_jd: 2600 }, history: [] } });
+  await store.insert("messages", { kind: "in", lead_id: row.id, data: { text: "تمام" } });
+  const ap = await store.insert("approvals", { kind: "quote", status: "pending", lead_id: row.id, data: { price_jd: 2600, quote_text: "السعر الإجمالي 2,600 دينار شامل التركيب." } });
+  const r = await team.decide(ap.id, true, { price: 3000 });
+  assert.equal(r.sent, true);
+  const sent = meta.calls.at(-1).args[1];
+  assert.match(sent, /3000 دينار/);
+  assert.doesNotMatch(sent, /2,?600/);
+});
+
+test("بعد التركيب: مهام المتابعة كلها بتظهر لعبد الرحمن", async () => {
+  const store = memoryStore();
+  const team = makeTeam({ store, meta: fakeMeta(), client: fakeClaude([]) });
+  const row = await store.insert("leads", { kind: "lead", status: "won", data: { a: { property: "farm" }, history: [] } });
+  await team.setStage(row.id, "installed");
+  const tasks = await store.find("tasks", { lead_id: row.id });
+  assert.equal(tasks.length, 4);
+  assert.ok(tasks.every((t) => t.data.owner === "owner"));
+});

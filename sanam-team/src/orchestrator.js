@@ -62,7 +62,29 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
     return out;
   }
 
-  async function processEvents(limit = 10) {
+  // طابور واحد بالمرة: رسالتين من نفس الزبون ورا بعض ما بيعملوا بطاقتين.
+  // (النظام بيشتغل كنسخة وحدة. إذا صار أكثر من نسخة، لازم قفل بقاعدة البيانات.)
+  let running = null;
+  let again = false;
+  function processEvents(limit = 10) {
+    if (running) {
+      again = true;
+      return running;
+    }
+    running = (async () => {
+      let n = 0;
+      do {
+        again = false;
+        n += await drain(limit);
+      } while (again);
+      return n;
+    })().finally(() => {
+      running = null;
+    });
+    return running;
+  }
+
+  async function drain(limit) {
     const batch = await store.claim("events", limit);
     for (const ev of batch) {
       try {
@@ -116,10 +138,16 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
         advance(row.id).catch((e) => log("manager", "advance_failed", { lead_id: row.id, error: e.message }));
         return { ok: true, back_to: "pricing" };
       }
-      if (price > 0) lead.c.price_jd = price;
       let text = ap.data.quote_text;
-      if (price > 0) text = `${text}\n\n(السعر المعتمد: ${price} دينار)`;
-      const problems = check(text, "quote");
+      const problems = [];
+      if (price > 0 && price !== ap.data.price_jd) {
+        // الزبون لازم يشوف رقم واحد: نبدّل سعر المسودة بالسعر المعتمد
+        const swapped = replacePrice(text, ap.data.price_jd, price);
+        if (swapped === text) problems.push(`ما لقيت سعر المسودة (${ap.data.price_jd}) بنص العرض. عدّل النص بإيدك قبل الإرسال.`);
+        text = swapped;
+        lead.c.price_jd = price;
+      }
+      problems.push(...check(text, "quote"));
       let sent = { ok: false, error: "النافذة مسكّرة (أكثر من 24 ساعة) أو الزبون مش من المسنجر" };
       const lastIn = (await store.find("messages", { lead_id: row.id, kind: "in" }, { desc: true, limit: 1 }))[0];
       const open = lastIn && Date.now() - new Date(lastIn.created_at).getTime() < 23 * HOUR;
@@ -173,6 +201,18 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
   }
 
   return { ingest, processEvents, advance, decide, setStage, slaCheck, dailyReport, sama, nour, engineer, pricing, ops, log };
+}
+
+// بيبدّل السعر بالنص بكل أشكاله: 2600 و 2,600 و 2٬600 و ٢٦٠٠
+export function replacePrice(text, oldPrice, newPrice) {
+  const ar = (s) => String(s).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+  const forms = new Set([String(oldPrice), oldPrice.toLocaleString("en-US"), oldPrice.toLocaleString("en-US").replace(/,/g, "٬"), ar(oldPrice)]);
+  let out = text;
+  for (const f of forms) {
+    const re = new RegExp(`(?<![0-9٠-٩.,٬])${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![0-9٠-٩٬]|[.,][0-9])`, "g");
+    out = out.replace(re, String(newPrice));
+  }
+  return out;
 }
 
 function summarize(res) {
