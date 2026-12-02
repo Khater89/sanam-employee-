@@ -13,7 +13,31 @@ export const CHAT_AGENTS = {
   projects: { role: "المشاريع والتراخيص", files: ["projects"] },
   aftersales: { role: "ما بعد البيع", files: ["aftersales"] },
   finance: { role: "المالية", files: ["finance"] },
+  it: { role: "مهندس IT، كل الأنظمة التقنية والحسابات", files: ["it"] },
 };
+
+const ERRORS = new Set(["post_failed", "publish_failed", "agent_error", "advance_failed", "event_failed"]);
+
+// فحص النظام لمهندس IT: قراءة بس. بيحكي إذا كل مفتاح موجود (نعم/لا)، وما بيرجّع قيمة أي مفتاح.
+export async function systemCheck(store, cfg) {
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const logs = await store.find("log", {}, { since });
+  const errors = logs.filter((l) => ERRORS.has(l.status) || l.data?.ok === false);
+  const tokens = logs.reduce((a, l) => ({ in: a.in + (l.data?.usage?.input_tokens || 0), out: a.out + (l.data?.usage?.output_tokens || 0) }), { in: 0, out: 0 });
+  return {
+    settings: {
+      claude_key: !!cfg.claudeReady, admin_password: !!cfg.adminToken, database: !!cfg.databaseUrl,
+      facebook_page: !!(cfg.pageId && cfg.pageToken), meta_app_secret: !!cfg.appSecret, meta_verify_token: !!cfg.verifyToken,
+      dry_run: !!cfg.dryRun, sama_auto_publish: !!cfg.samaAutoPublish, nour_enabled: cfg.nourEnabled !== false, model: cfg.model,
+    },
+    last_7_days: {
+      actions: logs.length,
+      errors: errors.length,
+      recent_errors: errors.slice(-10).map((l) => ({ who: l.kind, what: l.status, at: l.created_at, error: String(l.data?.error || l.data?.stop || "").slice(0, 200) })),
+      claude_tokens: tokens,
+    },
+  };
+}
 
 async function snapshot(store) {
   const [leads, approvals, tasks] = await Promise.all([
@@ -32,7 +56,7 @@ async function snapshot(store) {
   ].join("\n");
 }
 
-export function makeChat({ store, log, client, team }) {
+export function makeChat({ store, log, client, team, cfg = {} }) {
   return async function chat(agent, history) {
     const who = CHAT_AGENTS[agent];
     if (!who) throw new Error("الموظف مش معروف");
@@ -51,6 +75,14 @@ export function makeChat({ store, log, client, team }) {
         description: "طلّع تقرير الشغل هلأ (الزبائن حسب المرحلة، الموافقات، المتأخر، التكلفة).",
         input_schema: { type: "object", properties: {}, additionalProperties: false },
         run: async () => team.dailyReport(),
+      });
+    }
+    if (agent === "it") {
+      tools.push({
+        name: "system_check",
+        description: "افحص النظام: أي مفاتيح موجودة بإعدادات Railway (نعم/لا بس، بدون القيم)، وضع التجربة، أخطاء آخر 7 أيام، واستهلاك Claude.",
+        input_schema: { type: "object", properties: {}, additionalProperties: false },
+        run: async () => systemCheck(store, cfg),
       });
     }
     const system = systemFor(who.role, [...who.files, "sanam-profile"], `إنت هلأ بتحكي مع عبد الرحمن، صاحب سنام، من لوحة الفريق.
