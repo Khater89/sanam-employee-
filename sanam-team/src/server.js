@@ -112,7 +112,12 @@ export function makeServer({ team, store, cfg = config, client }) {
           if (!cfg.claudeReady) return send(res, 503, { error: "الموظفين لسا مش موصولين بـ Claude. لازم تحط ANTHROPIC_API_KEY بإعدادات Railway." });
           const history = cleanHistory(body.messages);
           if (!history.length) return send(res, 400, { error: "اكتب رسالتك" });
-          return send(res, 200, { text: await chat(body.agent, history) });
+          try {
+            return send(res, 200, { text: await chat(body.agent, history) });
+          } catch (e) {
+            if (e.status === 503) return send(res, 503, { error: e.message });
+            throw e;
+          }
         }
         if (path === "/api/sama/plan" && req.method === "POST") return send(res, 200, { ids: await team.sama.planWeek() });
         if (path === "/api/report" && req.method === "POST") return send(res, 200, { text: await team.dailyReport() });

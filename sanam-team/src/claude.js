@@ -98,3 +98,14 @@ export async function askJSON({ system, user, schema, effort = "low", client: c 
     return { data: null, usage: res.usage, stop: "bad_json" };
   }
 }
+
+// خطأ من Claude بلغة عبد الرحمن، عشان يعرف شو يعمل (بدون تفاصيل تقنية ولا مفاتيح)
+export function claudeErrorAr(e) {
+  const msg = String(e?.error?.error?.message || e?.message || "");
+  const status = e?.status;
+  if (/credit balance/i.test(msg)) return "رصيد Claude خلص، فالموظفين ما بيقدروا يردوا. اشحن الرصيد من console.anthropic.com (Plans & Billing) وبعدها جرّب مرة ثانية.";
+  if (status === 401 || /api key|authentication/i.test(msg)) return "مفتاح Claude مش شغّال. لازم تحط مفتاح جديد بـ ANTHROPIC_API_KEY بإعدادات Railway.";
+  if (status === 429) return "Claude مضغوط هلأ. استنى دقيقة وجرّب مرة ثانية.";
+  if (status === 529 || status >= 500) return "Claude واقف شوي من عندهم. جرّب بعد شوي.";
+  return null;
+}
