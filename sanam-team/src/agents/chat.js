@@ -1,6 +1,6 @@
 // المحادثة مع الموظفين من لوحة عبد الرحمن. الموظف بيجاوب من ملف تدريبه ومن حالة الشغل هلأ.
 // الأدوات هون آمنة بس (نفس أزرار اللوحة): ولا إشي بيوصل زبون أو فيسبوك من المحادثة.
-import { runAgent } from "../claude.js";
+import { runAgent, claudeErrorAr } from "../claude.js";
 import { systemFor } from "../knowledge.js";
 import { STAGES } from "../lead.js";
 
@@ -94,7 +94,15 @@ export function makeChat({ store, log, client, team, cfg = {} }) {
 <حالة_الشغل_هلأ>
 ${await snapshot(store)}
 </حالة_الشغل_هلأ>`);
-    const res = await runAgent({ agent: `chat:${agent}`, system, messages: history, tools, effort: "low", maxTurns: 4, client });
+    let res;
+    try {
+      res = await runAgent({ agent: `chat:${agent}`, system, messages: history, tools, effort: "low", maxTurns: 4, client });
+    } catch (e) {
+      const ar = claudeErrorAr(e);
+      await log(agent, "agent_error", { ok: false, where: "owner_chat", error: ar || String(e?.message || e).slice(0, 300) });
+      if (ar) { const err = new Error(ar); err.status = 503; throw err; }
+      throw e;
+    }
     await log(agent, "owner_chat", { ok: !!res.text }, res.usage);
     if (!res.text) throw new Error("الموظف ما رد. جرّب مرة ثانية.");
     return res.text;

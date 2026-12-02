@@ -271,3 +271,18 @@ test("مهندس IT بيفحص النظام وما بيكشف قيمة أي مف
     srv.close();
   }
 });
+
+test("المحادثة: لما رصيد Claude يخلص بترجع رسالة واضحة بالعربي وبتنسجّل خطأ", async () => {
+  const store = memoryStore();
+  const client = { beta: { messages: { async create() { const e = new Error("400 credit"); e.status = 400; e.error = { error: { message: "Your credit balance is too low to access the Anthropic API." } }; throw e; } } } };
+  const team = makeTeam({ store, meta: fakeMeta(), client });
+  const srv = makeServer({ team, store, cfg: { adminToken: "adm", claudeReady: true }, client }).listen(0);
+  try {
+    const r = await fetch(`http://localhost:${srv.address().port}/api/chat`, { method: "POST", headers: { Authorization: "Bearer adm" }, body: JSON.stringify({ agent: "it", messages: [{ role: "user", text: "بلش" }] }) });
+    assert.equal(r.status, 503);
+    assert.match((await r.json()).error, /رصيد Claude خلص/);
+    assert.equal((await store.find("log", { status: "agent_error" })).length, 1);
+  } finally {
+    srv.close();
+  }
+});

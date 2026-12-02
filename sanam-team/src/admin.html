@@ -218,6 +218,7 @@ dialog.sheet::backdrop{background:rgba(9,22,11,.45)}
 .bub.in{background:var(--bg);justify-self:start;border-start-start-radius:4px}
 .bub.out{background:var(--ok-bg);justify-self:end;border-start-end-radius:4px}
 .bub.err{outline:1px dashed var(--bad)}
+.bub .why{display:block;margin-top:6px;font-size:13px;color:var(--bad)}
 .bub .w{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
 
 /* ---------- الدخول ---------- */
@@ -897,7 +898,9 @@ function renderChat(){
   log.replaceChildren();
   if (!msgs.length) log.append(el("div", {class: "chat-intro"}, el("div", {text: CHAT_INTRO[CHAT_AGENT]}),
     el("div", {}, ...(SUGGEST[CHAT_AGENT] || []).map((q) => el("button", {class: "btn quiet", type: "button", text: q, onclick: () => sendChat(q)})))));
-  for (const m of msgs) log.append(el("div", {class: "bub " + (m.role === "user" ? "out" : "in") + (m.err ? " err" : "")}, m.text, el("span", {class: "w", text: m.role === "user" ? "إنت" : WHO[CHAT_AGENT]})));
+  for (const m of msgs) log.append(el("div", {class: "bub " + (m.role === "user" ? "out" : "in") + (m.err ? " err" : "")}, m.text,
+    el("span", {class: "w", text: m.role === "user" ? (m.err ? "إنت، ما وصلت" : "إنت") : WHO[CHAT_AGENT]}),
+    typeof m.err === "string" ? el("span", {class: "why", text: m.err}) : null));
   log.parentElement.scrollTop = log.parentElement.scrollHeight;
 }
 async function sendChat(text){
@@ -912,7 +915,7 @@ async function sendChat(text){
     load().catch(() => {});
   } catch (e) {
     if (e instanceof AuthError) { $("#chat").close(); return showLogin("انتهت الجلسة، ادخل مرة ثانية."); }
-    msgs.pop(); msgs.push({role: "user", text, err: true});
+    msgs.pop(); msgs.push({role: "user", text, err: e.message || "ما وصلت. جرّب مرة ثانية."});
     toast(e.message, true);
   } finally { btn.disabled = false; saveChats(); if (CHAT_AGENT === agent) renderChat(); }
 }
