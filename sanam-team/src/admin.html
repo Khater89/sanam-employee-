@@ -280,8 +280,8 @@ dialog.help::backdrop{background:rgba(9,22,11,.5)}
 :root{--wall:#E2EAD8;--floor:#D8CCB4;--tile:rgba(90,70,40,.09);--desk:#8A6A4A;--desk-front:#76593C;--chair:#2E3D31}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wall:#1A2D1F;--floor:#2B271F;--tile:rgba(255,255,255,.04);--desk:#6E5238;--desk-front:#5B432D;--chair:#0E1A11}}
 :root[data-theme="dark"]{--wall:#1A2D1F;--floor:#2B271F;--tile:rgba(255,255,255,.04);--desk:#6E5238;--desk-front:#5B432D;--chair:#0E1A11}
-.office{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--radius-m);overflow:hidden;background:var(--floor)}
-@media (max-width:760px){.office{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.office{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--radius-m);overflow:hidden;background:var(--floor)}
+@media (max-width:760px){.office{grid-template-columns:repeat(2,minmax(0,1fr))}.office .desk:last-child:nth-child(odd){grid-column:span 2}}
 .desk{position:relative;border:0;background:linear-gradient(var(--wall) 0 58%,transparent 58%),repeating-linear-gradient(90deg,var(--tile) 0 1px,transparent 1px 38px),var(--floor);cursor:pointer;padding:44px 6px 12px;text-align:center;color:var(--text);border-inline-end:1px solid rgba(0,0,0,.06)}
 .desk:hover .plate{border-color:var(--leaf)}
 .desk:hover svg{transform:translateY(-2px)}
@@ -453,10 +453,10 @@ dialog.help::backdrop{background:rgba(9,22,11,.5)}
 "use strict";
 // ---------- قاموس ----------
 const PIPE = ["new","qualifying","qualified","designed","priced","quoted","won","installed"];
-const WHO = {manager:"المدير",sama:"سما",nour:"نور",engineer:"المهندس",pricing:"التسعير",projects:"المشاريع",aftersales:"ما بعد البيع",finance:"المالية",owner:"إنت"};
+const WHO = {manager:"المدير",sama:"سما",nour:"نور",engineer:"المهندس",pricing:"التسعير",projects:"المشاريع",aftersales:"ما بعد البيع",finance:"المالية",it:"مهندس IT",owner:"إنت"};
 const TEAM = [
   ["nour","التعليقات والمسنجر"],["engineer","تصميم الأنظمة"],["pricing","عروض الأسعار"],["sama","بوستات فيسبوك"],
-  ["projects","خطة المشروع والتراخيص"],["aftersales","المتابعة بعد التركيب"],["manager","التوزيع والمهل والتقرير"],["finance","الدفعات والتكلفة"]];
+  ["projects","خطة المشروع والتراخيص"],["aftersales","المتابعة بعد التركيب"],["manager","التوزيع والمهل والتقرير"],["finance","الدفعات والتكلفة"],["it","الأنظمة والحسابات والإصلاحات"]];
 const ACT = {classify_comment:"صنّفت تعليق",comment_flow:"ردّت على تعليق",guard_block:"وقّف الفحص نص قبل ما يطلع",hide_spam:"خبّت تعليق سبام",
   messenger_reply:"ردّت على المسنجر",design:"صمّم نظام",quote_draft:"جهّز مسودة عرض",draft_post:"كتبت مسودة بوست",post_failed:"ما قدرت تكتب بوست سليم",
   published:"نشرت بوست",owner_chat:"حكى معك",publish_failed:"النشر ما زبط",agent_error:"صار خطأ عند موظف",loop_guard:"وقّف تحويلات زيادة",advance_failed:"ما قدر يحوّل البطاقة",
@@ -764,6 +764,7 @@ const LOOK = {
   projects:  {skin:"#C98E62", hair:"#1E1410", shirt:"#D08A2E", top:"curly", prop:"clipboard"},
   aftersales:{skin:"#F1C7A3", hair:"#8A5A30", shirt:"#2E8C7A", top:"bun", prop:"wrench"},
   finance:   {skin:"#A8704A", hair:"#9A9A94", shirt:"#46505F", top:"short", glasses:true, prop:"coins"},
+  it:        {skin:"#C98E62", hair:"#1E1410", shirt:"#1F3B57", top:"short", glasses:true, prop:"laptop"},
 };
 function avatarSVG(k, sleeping){
   const L = LOOK[k], h = L.hair, sk = L.skin;
@@ -791,6 +792,7 @@ function avatarSVG(k, sleeping){
     calc: `<rect x="100" y="64" width="20" height="22" rx="2.5" fill="#2E3A30"/><rect class="screen" x="103" y="67" width="14" height="5" rx="1"/><g fill="#C3CCB8"><rect x="103" y="75" width="3.5" height="3" rx=".6"/><rect x="108.2" y="75" width="3.5" height="3" rx=".6"/><rect x="113.4" y="75" width="3.5" height="3" rx=".6"/><rect x="103" y="80" width="3.5" height="3" rx=".6"/><rect x="108.2" y="80" width="3.5" height="3" rx=".6"/><rect x="113.4" y="80" width="3.5" height="3" fill="#FFB81C" rx=".6"/></g>`,
     clipboard: `<rect x="98" y="60" width="22" height="27" rx="2" fill="#B08A5C"/><rect x="101" y="64" width="16" height="20" fill="#FFFDF6"/><rect x="105" y="58" width="8" height="5" rx="1.5" fill="#46505F"/><path d="M103.5 69l1.6 1.6 3-3M103.5 75l1.6 1.6 3-3M110 69h5M110 75h5M103.5 80.5h11.5" stroke="#3B7D27" stroke-width="1.3" fill="none"/>`,
     wrench: `<path d="M100 84l14-14" stroke="#7D8A86" stroke-width="4.5" stroke-linecap="round"/><circle cx="116" cy="68" r="6" fill="#7D8A86"/><circle cx="118" cy="66" r="2.8" fill="var(--wall)"/><rect x="20" y="66" width="10" height="20" rx="2" fill="#2E8C7A"/><rect x="22" y="61" width="6" height="6" rx="1" fill="#1B2416"/>`,
+    laptop: `<path d="M94 84h36l-4-4H98z" fill="#46505F"/><rect x="98" y="60" width="28" height="20" rx="2" fill="#1B2416"/><rect class="screen" x="100.5" y="62.5" width="23" height="15" rx="1"/><path d="M104 67l-2.5 2.5 2.5 2.5M120 67l2.5 2.5-2.5 2.5M114 66l-4 7" stroke="#1B2416" stroke-width="1.3" fill="none" stroke-linecap="round"/><rect x="16" y="70" width="14" height="16" rx="2" fill="#2E3A30"/><circle cx="20" cy="75" r="1.3" fill="#7CC36E"/><circle cx="20" cy="80" r="1.3" fill="#FFB81C"/><path d="M23 75h4M23 80h4" stroke="#C3CCB8" stroke-width="1"/>`,
     coins: `<g fill="#DAA71E" stroke="#B4861A" stroke-width="1"><ellipse cx="108" cy="84" rx="9" ry="3"/><ellipse cx="108" cy="80" rx="9" ry="3"/><ellipse cx="108" cy="76" rx="9" ry="3"/><ellipse cx="108" cy="72" rx="9" ry="3"/><ellipse cx="122" cy="84" rx="7" ry="2.5"/><ellipse cx="122" cy="80.5" rx="7" ry="2.5"/></g>`,
   }[L.prop];
   return `<svg viewBox="0 0 140 120" aria-hidden="true" focusable="false">
@@ -805,13 +807,18 @@ function avatarSVG(k, sleeping){
     ${props}
   </svg>`;
 }
-const AI_STAFF = new Set(["manager","sama","nour","engineer","pricing"]);
+const AI_STAFF = new Set(["manager","sama","nour","engineer","pricing","it"]);
 const OWN = {nour: ["new","qualifying","quoted"], engineer: ["qualified"], pricing: ["designed"], projects: ["won"], aftersales: ["installed"]};
 function staffStatus(k){
   const m = S.mode || {};
   if (AI_STAFF.has(k) && !m.claudeReady) return {s: "sleep", t: "نايم: ناقصه مفتاح Claude"};
   if (k === "pricing" && S.approvals.some((a) => a.kind === "quote")) return {s: "wait", t: "عرض بستنى موافقتك"};
   if (k === "sama" && S.approvals.some((a) => a.kind === "post_batch")) return {s: "wait", t: "بوستات بتستنى موافقتك"};
+  if (k === "it") {
+    const bad = S.activity.filter((x) => (ERR_ACTS.has(x.action) || x.ok === false) && Date.now() - new Date(x.at).getTime() < 24 * 36e5).length;
+    if (bad) return {s: "wait", t: bad === 1 ? "في خطأ واحد بالنظام، اسألني" : "في " + bad + " أخطاء بالنظام، اسألني"};
+    if (!m.facebookReady) return {s: "busy", t: "ناقص ربط فيسبوك"};
+  }
   const last = S.activity.find((x) => x.agent === k);
   const age = last ? Date.now() - new Date(last.at).getTime() : Infinity;
   if (last && age < 6 * 36e5 && (ERR_ACTS.has(last.action) || last.ok === false)) return {s: "err", t: "صار معه خطأ"};
@@ -820,7 +827,7 @@ function staffStatus(k){
   if (n) return {s: "busy", t: (k === "aftersales" ? "بتابع " : k === "manager" ? "بيتابع " : "عنده ") + (n === 1 ? "زبون واحد" : n + " زبائن")};
   return {s: "idle", t: "فاضي"};
 }
-const WORKING = {manager: "بيرتّب الشغل", sama: "تكتب", nour: "ترد على الناس", engineer: "يصمم", pricing: "يحسب", projects: "يجهز خطة", aftersales: "يتابع", finance: "يحسب"};
+const WORKING = {manager: "بيرتّب الشغل", sama: "تكتب", nour: "ترد على الناس", engineer: "يصمم", pricing: "يحسب", projects: "يجهز خطة", aftersales: "يتابع", finance: "يحسب", it: "يفحص النظام"};
 function renderOffice(){
   const box = $("#office"); box.replaceChildren();
   for (const [k, role] of TEAM) {
@@ -861,7 +868,7 @@ function renderPosts(){
 }
 
 // ---------- المحادثة ----------
-const CHAT_WHO = ["manager","sama","nour","engineer","pricing","projects","aftersales","finance"];
+const CHAT_WHO = ["manager","sama","nour","engineer","pricing","projects","aftersales","finance","it"];
 const CHAT_INTRO = {manager: "المدير بيعرف وين واصل كل زبون. اسأله عن أي إشي، أو اطلب منه تقرير.",
   sama: "سما بتكتب بوستات فيسبوك. اطلب منها بوستات الأسبوع أو اسألها عن فكرة.",
   nour: "نور بترد على التعليقات والمسنجر. اسألها شو بيسألوا الناس أو كيف بترد.",
@@ -869,8 +876,9 @@ const CHAT_INTRO = {manager: "المدير بيعرف وين واصل كل زب�
   pricing: "التسعير بيجهز العروض. اسأله كيف طلع سعر عرض معيّن.",
   projects: "المشاريع والتراخيص: خطوات المشروع بعد ما الزبون يتفق.",
   aftersales: "ما بعد البيع: المتابعة بعد التركيب والتنظيف والتقييم.",
-  finance: "المالية: الدفعات وتكلفة الموظفين."};
-const SUGGEST = {manager: ["شو الوضع اليوم؟", "مين الزبائن اللي متأخرين؟", "طلّعلي تقرير"], sama: ["اكتبي بوستات الأسبوع", "شو أفكارك لبوست عن الشتا؟"], nour: ["شو أكثر سؤال بيسألوه الناس؟"], engineer: ["كيف بتصمم نظام لمزرعة؟"], pricing: ["كيف بتحسب السعر؟"], projects: ["شو خطوات الترخيص؟"], aftersales: ["شو بتعمل بعد التركيب؟"], finance: ["كيف الدفعات بتتقسم؟"]};
+  finance: "المالية: الدفعات وتكلفة الموظفين.",
+  it: "مهندس IT بيمسك الأنظمة والحسابات. اسأله إذا في إشي مش شغّال، أو شو ناقص كل قسم."};
+const SUGGEST = {manager: ["شو الوضع اليوم؟", "مين الزبائن اللي متأخرين؟", "طلّعلي تقرير"], sama: ["اكتبي بوستات الأسبوع", "شو أفكارك لبوست عن الشتا؟"], nour: ["شو أكثر سؤال بيسألوه الناس؟"], engineer: ["كيف بتصمم نظام لمزرعة؟"], pricing: ["كيف بتحسب السعر؟"], projects: ["شو خطوات الترخيص؟"], aftersales: ["شو بتعمل بعد التركيب؟"], finance: ["كيف الدفعات بتتقسم؟"], it: ["افحصلي النظام", "شو ناقص كل قسم؟", "شو الحسابات اللي بدها انتباه؟"]};
 let CHAT_AGENT = "manager";
 const CHATS = {};
 try { Object.assign(CHATS, JSON.parse(sessionStorage.getItem("sanam_chats") || "{}")); } catch (e) {}

@@ -247,3 +247,27 @@ test("المحادثة بدون مفتاح Claude بترد رسالة واضحة
     srv.close();
   }
 });
+
+test("مهندس IT بيفحص النظام وما بيكشف قيمة أي مفتاح", async () => {
+  const store = memoryStore();
+  const secrets = { adminToken: "adm-SECRET-1", pageToken: "EAAG-SECRET-2", appSecret: "app-SECRET-3", verifyToken: "vt-SECRET-4", databaseUrl: "postgres://u:SECRET-5@h/db" };
+  const cfg = { ...secrets, claudeReady: true, pageId: "1490869464103521", dryRun: true, model: "claude-opus-5-5" };
+  let toolResult = "";
+  const client = fakeClaude([
+    { match: (p) => sysHas("مهندس IT")(p) && p.tools?.some((t) => t.name === "system_check") && p.messages.length === 1, reply: () => toolUse(["system_check", {}]) },
+    { match: (p) => { const last = p.messages.at(-1); const r = Array.isArray(last?.content) && last.content.find((c) => c.type === "tool_result"); if (r) toolResult = typeof r.content === "string" ? r.content : JSON.stringify(r.content); return !!r; }, reply: () => text("النظام شغّال بوضع التجربة.") },
+  ]);
+  const team = makeTeam({ store, meta: fakeMeta(), client });
+  await team.log("nour", "agent_error", { ok: false, error: "boom" });
+  const srv = makeServer({ team, store, cfg, client }).listen(0);
+  try {
+    const r = await fetch(`http://localhost:${srv.address().port}/api/chat`, { method: "POST", headers: { Authorization: "Bearer adm-SECRET-1" }, body: JSON.stringify({ agent: "it", messages: [{ role: "user", text: "افحصلي النظام" }] }) });
+    assert.equal(r.status, 200);
+    assert.match((await r.json()).text, /وضع التجربة/);
+    assert.match(toolResult, /"facebook_page":true/);
+    assert.match(toolResult, /"errors":1/);
+    assert.doesNotMatch(toolResult, /SECRET/);
+  } finally {
+    srv.close();
+  }
+});

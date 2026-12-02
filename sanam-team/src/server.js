@@ -41,7 +41,7 @@ function isAdmin(req, cfg) {
 }
 
 export function makeServer({ team, store, cfg = config, client }) {
-  const chat = makeChat({ store, log: team.log, client, team });
+  const chat = makeChat({ store, log: team.log, client, team, cfg });
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://x");
     const path = url.pathname;
