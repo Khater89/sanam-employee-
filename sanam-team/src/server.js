@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { config } from "./config.js";
 import { verifySignature, parseWebhook } from "./meta.js";
 import { STAGES } from "./lead.js";
-import { ADMIN_HTML } from "./admin-page.js";
+import { ADMIN_HTML, PRIVACY_HTML } from "./admin-page.js";
 import { makeChat, cleanHistory, CHAT_AGENTS } from "./agents/chat.js";
 
 function readBody(req, limit = 1e6) {
@@ -47,6 +47,7 @@ export function makeServer({ team, store, cfg = config, client }) {
     const path = url.pathname;
     try {
       if (path === "/health") return send(res, 200, { ok: true });
+      if (path === "/privacy") return send(res, 200, PRIVACY_HTML, "text/html; charset=utf-8");
 
       // ---- فيسبوك ----
       if (path === "/webhook/meta" && req.method === "GET") {
