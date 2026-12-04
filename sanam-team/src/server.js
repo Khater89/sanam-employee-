@@ -101,7 +101,7 @@ export function makeServer({ team, store, cfg = config, client }) {
           return send(res, 200, { lead, messages: messages.reverse(), tasks });
         }
         if ((m = path.match(/^\/api\/approvals\/(\d+)$/)) && req.method === "POST") {
-          return send(res, 200, await team.decide(Number(m[1]), !!body.approve, { note: body.note, price: Number(body.price) || undefined }));
+          return send(res, 200, await team.decide(Number(m[1]), !!body.approve, { note: body.note, price: Number(body.price) || undefined, text: typeof body.text === "string" ? body.text : undefined }));
         }
         if ((m = path.match(/^\/api\/leads\/(\d+)\/stage$/)) && req.method === "POST") {
           if (!STAGES[body.stage]) return send(res, 400, { error: "مرحلة مش معروفة" });
@@ -125,7 +125,9 @@ export function makeServer({ team, store, cfg = config, client }) {
         if ((m = path.match(/^\/api\/posts\/(\d+)$/)) && req.method === "POST") {
           const p = await store.get("posts", Number(m[1]));
           if (!p || !["pending", "approved"].includes(p.status)) return send(res, 400, { error: "البوست مش قابل للتعديل" });
-          await store.update("posts", p.id, { data: { text: String(body.text || p.data.text) } });
+          const text = String(body.text || p.data.text);
+          // النسخة الأولى من سما بتضل محفوظة، عشان المدرّب يتعلم من تعديلات عبد الرحمن
+          await store.update("posts", p.id, { data: { text, ...(text !== p.data.text && !p.data.original_text ? { original_text: p.data.text } : {}) } });
           return send(res, 200, { ok: true });
         }
         if (path === "/api/chat" && req.method === "POST") {

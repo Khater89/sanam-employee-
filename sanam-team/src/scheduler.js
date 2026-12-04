@@ -3,6 +3,7 @@
 // - كل ساعة: فحص المهل
 // - 8 مساءً: التقرير اليومي
 // - الأحد 9 الصبح: سما بتجهّز بوستات الأسبوع (دفعة موافقة وحدة)
+// - السبت 10 الصبح: المدرّب بيراجع شغل الموظفين وبيقترح تعديلات (بموافقة عبد الرحمن)
 import { ammanNow } from "./config.js";
 
 export function startScheduler(team, store, { every = 60_000 } = {}) {
@@ -26,6 +27,7 @@ export function startScheduler(team, store, { every = 60_000 } = {}) {
       if (n % 60 === 1) await team.slaCheck();
       if (t.hour === 20) await once(`report:${t.date}`, () => team.dailyReport());
       if (t.weekday === "Sun" && t.hour === 9) await once(`plan:${t.date}`, () => team.sama.planWeek({ weekStart: t.date }));
+      if (t.weekday === "Sat" && t.hour === 10 && team.coach) await once(`coach:${t.date}`, () => team.coach.weeklyReview());
     } catch (e) {
       console.error("[scheduler]", e);
     } finally {

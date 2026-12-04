@@ -5,6 +5,7 @@ import { makeEngineer } from "./agents/engineer.js";
 import { makePricing } from "./agents/pricing.js";
 import { makeSama } from "./agents/sama.js";
 import { makeOps, funnelReport, reportText } from "./agents/ops.js";
+import { makeCoach } from "./agents/coach.js";
 import { check } from "./guard.js";
 import { config, ammanNow } from "./config.js";
 import { note } from "./lead.js";
@@ -22,6 +23,7 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
   const pricing = makePricing(deps);
   const sama = makeSama(deps);
   const ops = makeOps(deps);
+  const coach = makeCoach(deps);
 
   // مين مسؤول عن كل مرحلة (جدول التوجيه)
   const ROUTES = {
@@ -117,9 +119,13 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
   }
 
   // ---------- الموافقات (عبد الرحمن بس) ----------
-  async function decide(approvalId, approve, { note: ownerNote = "", price } = {}) {
+  async function decide(approvalId, approve, { note: ownerNote = "", price, text: ownerText } = {}) {
     const ap = await store.get("approvals", approvalId);
     if (!ap || ap.status !== "pending") throw new Error("الموافقة مش موجودة أو انحسمت");
+    // تعديل ملف تدريب من المدرّب: بنطبّقه أول، وإذا ما زبط الموافقة بتضل معلّقة
+    if (ap.kind === "kb_edit" && approve) {
+      return coach.applyEdit(ap, ownerText, ownerNote);
+    }
     await store.update("approvals", ap.id, { status: approve ? "approved" : "rejected", data: { decided_at: new Date().toISOString(), owner_note: ownerNote } });
 
     if (ap.kind === "post_batch") {
@@ -200,7 +206,7 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
     return text;
   }
 
-  return { ingest, processEvents, advance, decide, setStage, slaCheck, dailyReport, sama, nour, engineer, pricing, ops, log };
+  return { ingest, processEvents, advance, decide, setStage, slaCheck, dailyReport, sama, nour, engineer, pricing, ops, coach, log };
 }
 
 // بيبدّل السعر بالنص بكل أشكاله: 2600 و 2,600 و 2٬600 و ٢٦٠٠

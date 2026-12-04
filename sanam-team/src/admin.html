@@ -114,6 +114,10 @@ summary{cursor:pointer;font-weight:500;font-size:14px;color:var(--sprout);paddin
 .sources{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
 .sources li{font-size:13.5px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-s)}
 .sources .d{color:var(--mute);font-size:12px}
+.kb-diff{display:grid;gap:8px;margin-top:10px}
+.kb-diff .lbl{font-size:12.5px;color:var(--mute);margin-bottom:2px}
+.kb-diff .old{white-space:pre-wrap;background:var(--bg);border-radius:var(--radius-s);padding:10px 12px;font-size:13.5px;line-height:1.8;text-decoration:line-through;text-decoration-color:rgba(160,40,40,.55);color:var(--mute)}
+.kb-diff textarea{width:100%;min-height:110px;resize:vertical;line-height:1.8;border:1px solid var(--line);border-radius:var(--radius-s);padding:10px;background:var(--paper);border-inline-start:3px solid var(--leaf)}
 .owner-note{background:var(--amber-bg);color:var(--amber-ink);border-radius:var(--radius-s);padding:8px 12px;font-size:13.5px;margin-top:10px}
 .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
 .field{border:1px solid var(--line);background:var(--paper);border-radius:var(--radius-s);padding:7px 10px;min-height:38px}
@@ -280,7 +284,8 @@ dialog.help::backdrop{background:rgba(9,22,11,.5)}
 :root{--wall:#E2EAD8;--floor:#D8CCB4;--tile:rgba(90,70,40,.09);--desk:#8A6A4A;--desk-front:#76593C;--chair:#2E3D31}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wall:#1A2D1F;--floor:#2B271F;--tile:rgba(255,255,255,.04);--desk:#6E5238;--desk-front:#5B432D;--chair:#0E1A11}}
 :root[data-theme="dark"]{--wall:#1A2D1F;--floor:#2B271F;--tile:rgba(255,255,255,.04);--desk:#6E5238;--desk-front:#5B432D;--chair:#0E1A11}
-.office{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--radius-m);overflow:hidden;background:var(--floor)}
+.office{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--radius-m);overflow:hidden;background:var(--floor)}
+@media (max-width:1000px){.office{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.office{grid-template-columns:repeat(2,minmax(0,1fr))}.office .desk:last-child:nth-child(odd){grid-column:span 2}}
 .desk{position:relative;border:0;background:linear-gradient(var(--wall) 0 58%,transparent 58%),repeating-linear-gradient(90deg,var(--tile) 0 1px,transparent 1px 38px),var(--floor);cursor:pointer;padding:44px 6px 12px;text-align:center;color:var(--text);border-inline-end:1px solid rgba(0,0,0,.06)}
 .desk:hover .plate{border-color:var(--leaf)}
@@ -457,15 +462,16 @@ dialog.help::backdrop{background:rgba(9,22,11,.5)}
 "use strict";
 // ---------- قاموس ----------
 const PIPE = ["new","qualifying","qualified","designed","priced","quoted","won","installed"];
-const WHO = {manager:"المدير",sama:"سما",nour:"نور",engineer:"المهندس",pricing:"التسعير",projects:"المشاريع",aftersales:"ما بعد البيع",finance:"المالية",it:"مهندس IT",owner:"إنت"};
+const WHO = {manager:"المدير",sama:"سما",nour:"نور",engineer:"المهندس",pricing:"التسعير",projects:"المشاريع",aftersales:"ما بعد البيع",finance:"المالية",it:"مهندس IT",coach:"المدرّب",owner:"إنت"};
 const TEAM = [
   ["nour","التعليقات والمسنجر"],["engineer","تصميم الأنظمة"],["pricing","عروض الأسعار"],["sama","بوستات فيسبوك"],
-  ["projects","خطة المشروع والتراخيص"],["aftersales","المتابعة بعد التركيب"],["manager","التوزيع والمهل والتقرير"],["finance","الدفعات والتكلفة"],["it","الأنظمة والحسابات والإصلاحات"]];
+  ["projects","خطة المشروع والتراخيص"],["aftersales","المتابعة بعد التركيب"],["manager","التوزيع والمهل والتقرير"],["finance","الدفعات والتكلفة"],["it","الأنظمة والحسابات والإصلاحات"],["coach","تصحيح وتطوير الموظفين"]];
 const ACT = {classify_comment:"صنّفت تعليق",comment_flow:"ردّت على تعليق",guard_block:"وقّف الفحص نص قبل ما يطلع",hide_spam:"خبّت تعليق سبام",
   messenger_reply:"ردّت على المسنجر",design:"صمّم نظام",quote_draft:"جهّز مسودة عرض",draft_post:"كتبت مسودة بوست",post_failed:"ما قدرت تكتب بوست سليم",
   published:"نشرت بوست",owner_chat:"حكى معك",publish_failed:"النشر ما زبط",agent_error:"صار خطأ عند موظف",loop_guard:"وقّف تحويلات زيادة",advance_failed:"ما قدر يحوّل البطاقة",
-  event_failed:"حدث من فيسبوك ما انعالج",daily_report:"طلّع التقرير اليومي",plan:"عمل خطة مشروع",schedule:"جدول متابعات"};
-const ERR_ACTS = new Set(["post_failed","publish_failed","agent_error","advance_failed","event_failed","guard_block"]);
+  event_failed:"حدث من فيسبوك ما انعالج",daily_report:"طلّع التقرير اليومي",plan:"عمل خطة مشروع",schedule:"جدول متابعات",
+  kb_proposal:"اقترح تعديل على تدريب موظف",kb_edit_applied:"طبّق تعديل تدريب معتمد",kb_edit_failed:"تعديل التدريب ما انطبق",weekly_review:"راجع شغل الموظفين"};
+const ERR_ACTS = new Set(["post_failed","publish_failed","agent_error","advance_failed","event_failed","guard_block","kb_edit_failed"]);
 const A_LABEL = {name:"الاسم",phone:"الهاتف",area:"المنطقة",property:"المكان",system:"النظام",goal:"الهدف",bill_jd:"الفاتورة الشهرية",kwh_month:"الاستهلاك الشهري",
   phase:"الاشتراك",tariff:"التعرفة",mount:"التركيب",roof_area_m2:"مساحة السطح",outages:"انقطاعات",pump_hp:"المضخة",pump_hours:"ساعات الضخ",
   night_loads:"أحمال الليل",timing:"موعد التركيب",financing:"سأل عن تقسيط",owner:"مالك المكان",notes:"ملاحظات"};
@@ -555,6 +561,8 @@ function renderNow(){
   const quotes = S.approvals.filter((a) => a.kind === "quote"), batches = S.approvals.filter((a) => a.kind === "post_batch");
   if (quotes.length) add("", quotes.length === 1 ? "عرض سعر بستنى موافقتك" : quotes.length + " عروض أسعار بستنوا موافقتك", "شوف السعر والنص، وبعدين اعتمده أو ارجعه للتسعير بملاحظة.", "افتح العروض", () => go("#hApprovals"));
   if (batches.length) add("", "بوستات سما للأسبوع جاهزة", "اقرأها، عدّل إذا بدك، واعتمدها مرة وحدة. ما بتنزل قبل موافقتك.", "افتح البوستات", () => go("#hApprovals"));
+  const kbe = S.approvals.filter((a) => a.kind === "kb_edit");
+  if (kbe.length) add("", kbe.length === 1 ? "المدرّب بدو يعدّل تدريب موظف" : "المدرّب عنده " + kbe.length + " اقتراحات تعديل", "اقرأ شو بدو يغيّر وليش. ما بيتطبّق إشي قبل موافقتك.", "افتح الاقتراحات", () => go("#hApprovals"));
   const mine = S.tasks.filter((t) => t.data.owner === "owner");
   if (mine.length) add("", mine.length === 1 ? "عندك مهمة وحدة" : "عندك " + mine.length + " مهام", mine[0].data.title, "افتح المهام", () => go("#hTasks"));
   const stuck = S.leads.filter((l) => l.status === "needs_owner");
@@ -596,8 +604,8 @@ function renderString(){
 function renderApprovals(){
   const box = $("#approvals"); box.replaceChildren();
   $("#cApprovals").textContent = S.approvals.length || "";
-  if (!S.approvals.length) { box.append(el("div", {class: "panel empty-note", text: "ما في شي بانتظارك هلأ. أول ما التسعير يجهّز عرض أو سما تكتب بوستات الأسبوع، بيطلعوا هون."})); return; }
-  for (const a of S.approvals) box.append(a.kind === "quote" ? quoteCard(a) : a.kind === "post_batch" ? postBatchCard(a) : genericCard(a));
+  if (!S.approvals.length) { box.append(el("div", {class: "panel empty-note", text: "ما في شي بانتظارك هلأ. أول ما التسعير يجهّز عرض، أو سما تكتب بوستات الأسبوع، أو المدرّب يقترح تعديل، بيطلعوا هون."})); return; }
+  for (const a of S.approvals) box.append(a.kind === "quote" ? quoteCard(a) : a.kind === "post_batch" ? postBatchCard(a) : a.kind === "kb_edit" ? kbEditCard(a) : genericCard(a));
 }
 function rangeBar(d){
   const lo = Math.min(d.tool_low, d.price_jd), hi = Math.max(d.tool_high, d.price_jd);
@@ -660,6 +668,22 @@ function postBatchCard(a){
         p.data.image_path ? el("img", {src: p.data.image_path, alt: "صورة البوست", loading: "lazy", style: "width:100%;max-width:320px;border-radius:10px;display:block;margin:6px 0"}) : el("div", {class: "idea", text: "سما عم ترسم الصورة…"}),
         t, sv);
     }),
+    el("div", {class: "act"}, note, ok, no));
+}
+function kbEditCard(a){
+  const d = a.data;
+  const t = el("textarea", {value: d.new_text || "", "aria-label": "النص الجديد"});
+  const note = el("input", {class: "field note", placeholder: "ملاحظة للمدرّب (لازم لو رفضت)", "aria-label": "ملاحظة"});
+  const ok = el("button", {class: "btn go", type: "button", text: "طبّق التعديل"});
+  const no = el("button", {class: "btn no", type: "button", text: "ارفض"});
+  ok.onclick = () => act(ok, "/api/approvals/" + a.id, {approve: true, note: note.value, text: t.value}, "انطبق التعديل على " + (d.who || d.file));
+  no.onclick = () => { if (!note.value.trim()) { note.focus(); return toast("اكتب للمدرّب ليش رفضت، عشان يتعلم.", true); } act(no, "/api/approvals/" + a.id, {approve: false, note: note.value}, "رفضت التعديل"); };
+  return el("article", {class: "decision"},
+    el("h3", {text: "المدرّب بدو يعدّل تدريب " + (d.who || d.file)}),
+    el("div", {class: "meta", text: "ليش: " + (d.reason || "")}),
+    el("div", {class: "kb-diff"},
+      el("div", {}, el("div", {class: "lbl", text: "الموجود هلأ بملف " + d.file}), el("div", {class: "old", text: d.old_text || ""})),
+      el("div", {}, el("div", {class: "lbl", text: "بصير هيك (بتقدر تعدّل قبل ما توافق)"}), t)),
     el("div", {class: "act"}, note, ok, no));
 }
 function genericCard(a){
@@ -770,6 +794,7 @@ const LOOK = {
   aftersales:{skin:"#F1C7A3", hair:"#8A5A30", shirt:"#2E8C7A", top:"bun", prop:"wrench"},
   finance:   {skin:"#A8704A", hair:"#9A9A94", shirt:"#46505F", top:"short", glasses:true, prop:"coins"},
   it:        {skin:"#C98E62", hair:"#1E1410", shirt:"#1F3B57", top:"short", glasses:true, prop:"laptop"},
+  coach:     {skin:"#E8B896", hair:"#3A2618", shirt:"#8C3B2E", top:"bun", glasses:true, prop:"board"},
 };
 function avatarSVG(k, sleeping){
   const L = LOOK[k], h = L.hair, sk = L.skin;
@@ -798,6 +823,7 @@ function avatarSVG(k, sleeping){
     clipboard: `<rect x="98" y="60" width="22" height="27" rx="2" fill="#B08A5C"/><rect x="101" y="64" width="16" height="20" fill="#FFFDF6"/><rect x="105" y="58" width="8" height="5" rx="1.5" fill="#46505F"/><path d="M103.5 69l1.6 1.6 3-3M103.5 75l1.6 1.6 3-3M110 69h5M110 75h5M103.5 80.5h11.5" stroke="#3B7D27" stroke-width="1.3" fill="none"/>`,
     wrench: `<path d="M100 84l14-14" stroke="#7D8A86" stroke-width="4.5" stroke-linecap="round"/><circle cx="116" cy="68" r="6" fill="#7D8A86"/><circle cx="118" cy="66" r="2.8" fill="var(--wall)"/><rect x="20" y="66" width="10" height="20" rx="2" fill="#2E8C7A"/><rect x="22" y="61" width="6" height="6" rx="1" fill="#1B2416"/>`,
     laptop: `<path d="M94 84h36l-4-4H98z" fill="#46505F"/><rect x="98" y="60" width="28" height="20" rx="2" fill="#1B2416"/><rect class="screen" x="100.5" y="62.5" width="23" height="15" rx="1"/><path d="M104 67l-2.5 2.5 2.5 2.5M120 67l2.5 2.5-2.5 2.5M114 66l-4 7" stroke="#1B2416" stroke-width="1.3" fill="none" stroke-linecap="round"/><rect x="16" y="70" width="14" height="16" rx="2" fill="#2E3A30"/><circle cx="20" cy="75" r="1.3" fill="#7CC36E"/><circle cx="20" cy="80" r="1.3" fill="#FFB81C"/><path d="M23 75h4M23 80h4" stroke="#C3CCB8" stroke-width="1"/>`,
+    board: `<rect x="96" y="56" width="32" height="26" rx="2" fill="#FFFDF6" stroke="#8A6A4A" stroke-width="2"/><path d="M100 63h16M100 69h22M100 75h12" stroke="#46505F" stroke-width="1.4" stroke-linecap="round"/><path d="M118 72l3 3 5-6" stroke="#3B7D27" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M106 82l-4 6M118 82l4 6" stroke="#8A6A4A" stroke-width="2"/>`,
     coins: `<g fill="#DAA71E" stroke="#B4861A" stroke-width="1"><ellipse cx="108" cy="84" rx="9" ry="3"/><ellipse cx="108" cy="80" rx="9" ry="3"/><ellipse cx="108" cy="76" rx="9" ry="3"/><ellipse cx="108" cy="72" rx="9" ry="3"/><ellipse cx="122" cy="84" rx="7" ry="2.5"/><ellipse cx="122" cy="80.5" rx="7" ry="2.5"/></g>`,
   }[L.prop];
   return `<svg viewBox="0 0 140 120" aria-hidden="true" focusable="false">
@@ -812,13 +838,14 @@ function avatarSVG(k, sleeping){
     ${props}
   </svg>`;
 }
-const AI_STAFF = new Set(["manager","sama","nour","engineer","pricing","it"]);
+const AI_STAFF = new Set(["manager","sama","nour","engineer","pricing","it","coach"]);
 const OWN = {nour: ["new","qualifying","quoted"], engineer: ["qualified"], pricing: ["designed"], projects: ["won"], aftersales: ["installed"]};
 function staffStatus(k){
   const m = S.mode || {};
   if (AI_STAFF.has(k) && !m.claudeReady) return {s: "sleep", t: "نايم: ناقصه مفتاح Claude"};
   if (k === "pricing" && S.approvals.some((a) => a.kind === "quote")) return {s: "wait", t: "عرض بستنى موافقتك"};
   if (k === "sama" && S.approvals.some((a) => a.kind === "post_batch")) return {s: "wait", t: "بوستات بتستنى موافقتك"};
+  if (k === "coach") { const n = S.approvals.filter((a) => a.kind === "kb_edit").length; if (n) return {s: "wait", t: n === 1 ? "اقتراح تعديل بستنى موافقتك" : n + " اقتراحات بتستنى موافقتك"}; }
   if (k === "it") {
     const bad = S.activity.filter((x) => (ERR_ACTS.has(x.action) || x.ok === false) && Date.now() - new Date(x.at).getTime() < 24 * 36e5).length;
     if (bad) return {s: "wait", t: bad === 1 ? "في خطأ واحد بالنظام، اسألني" : "في " + bad + " أخطاء بالنظام، اسألني"};
@@ -832,7 +859,7 @@ function staffStatus(k){
   if (n) return {s: "busy", t: (k === "aftersales" ? "بتابع " : k === "manager" ? "بيتابع " : "عنده ") + (n === 1 ? "زبون واحد" : n + " زبائن")};
   return {s: "idle", t: "فاضي"};
 }
-const WORKING = {manager: "بيرتّب الشغل", sama: "تكتب", nour: "ترد على الناس", engineer: "يصمم", pricing: "يحسب", projects: "يجهز خطة", aftersales: "يتابع", finance: "يحسب", it: "يفحص النظام"};
+const WORKING = {manager: "بيرتّب الشغل", sama: "تكتب", nour: "ترد على الناس", engineer: "يصمم", pricing: "يحسب", projects: "يجهز خطة", aftersales: "يتابع", finance: "يحسب", it: "يفحص النظام", coach: "يراجع شغل الفريق"};
 function renderOffice(){
   const box = $("#office"); box.replaceChildren();
   for (const [k, role] of TEAM) {
@@ -883,7 +910,7 @@ function renderPosts(){
 }
 
 // ---------- المحادثة ----------
-const CHAT_WHO = ["manager","sama","nour","engineer","pricing","projects","aftersales","finance","it"];
+const CHAT_WHO = ["manager","sama","nour","engineer","pricing","projects","aftersales","finance","it","coach"];
 const CHAT_INTRO = {manager: "المدير بيعرف وين واصل كل زبون. اسأله عن أي إشي، أو اطلب منه تقرير.",
   sama: "سما بتكتب بوستات فيسبوك. اطلب منها بوستات الأسبوع أو اسألها عن فكرة.",
   nour: "نور بترد على التعليقات والمسنجر. اسألها شو بيسألوا الناس أو كيف بترد.",
@@ -892,8 +919,9 @@ const CHAT_INTRO = {manager: "المدير بيعرف وين واصل كل زب�
   projects: "المشاريع والتراخيص: خطوات المشروع بعد ما الزبون يتفق.",
   aftersales: "ما بعد البيع: المتابعة بعد التركيب والتنظيف والتقييم.",
   finance: "المالية: الدفعات وتكلفة الموظفين.",
-  it: "مهندس IT بيمسك الأنظمة والحسابات. اسأله إذا في إشي مش شغّال، أو شو ناقص كل قسم."};
-const SUGGEST = {manager: ["شو الوضع اليوم؟", "مين الزبائن اللي متأخرين؟", "طلّعلي تقرير"], sama: ["اكتبي بوستات الأسبوع", "شو أفكارك لبوست عن الشتا؟"], nour: ["شو أكثر سؤال بيسألوه الناس؟"], engineer: ["كيف بتصمم نظام لمزرعة؟"], pricing: ["كيف بتحسب السعر؟"], projects: ["شو خطوات الترخيص؟"], aftersales: ["شو بتعمل بعد التركيب؟"], finance: ["كيف الدفعات بتتقسم؟"], it: ["افحصلي النظام", "شو ناقص كل قسم؟", "شو الحسابات اللي بدها انتباه؟"]};
+  it: "مهندس IT بيمسك الأنظمة والحسابات. اسأله إذا في إشي مش شغّال، أو شو ناقص كل قسم.",
+  coach: "المدرّب بيصحّح ويطوّر باقي الموظفين. احكيله شو مش عاجبك بشغل أي موظف، وهو بيقترح تعديل على تدريبه وبيستنى موافقتك."};
+const SUGGEST = {manager: ["شو الوضع اليوم؟", "مين الزبائن اللي متأخرين؟", "طلّعلي تقرير"], sama: ["اكتبي بوستات الأسبوع", "شو أفكارك لبوست عن الشتا؟"], nour: ["شو أكثر سؤال بيسألوه الناس؟"], engineer: ["كيف بتصمم نظام لمزرعة؟"], pricing: ["كيف بتحسب السعر؟"], projects: ["شو خطوات الترخيص؟"], aftersales: ["شو بتعمل بعد التركيب؟"], finance: ["كيف الدفعات بتتقسم؟"], it: ["افحصلي النظام", "شو ناقص كل قسم؟", "شو الحسابات اللي بدها انتباه؟"], coach: ["راجع شغل الفريق هالأسبوع", "نور بتطوّل بالردود، صلّحها", "شو أكثر غلط بيتكرر؟"]};
 let CHAT_AGENT = "manager";
 const CHATS = {};
 try { Object.assign(CHATS, JSON.parse(sessionStorage.getItem("sanam_chats") || "{}")); } catch (e) {}
@@ -1019,6 +1047,8 @@ function makeDemo(){
           {title: "عرض منافس منشور", url: "https://example.com/b", date: "2026-11-12", finding: "نظام 12 kWp ضخ بـ 7100 دينار شامل التركيب"},
           {title: "أسعار ألواح الجملة", url: "https://example.com/c", date: "2026-11-25", finding: "لوح 600 واط بين 62 و 68 دينار"}]}},
       {id: 32, kind: "post_batch", data: {post_ids: [41, 42, 43]}},
+      {id: 33, kind: "kb_edit", data: {file: "nour", who: "نور", reason: "رفضت ردّين لأنهم طوال، فزدت حد واضح للرد العام.",
+        old_text: "- الرد العام قصير ومحترم.", new_text: "- الرد العام قصير ومحترم: جملتين بالكثير، بدون أي سعر أو رقم.\n  مثال صح: «أهلين فيك 🌞 بعتنالك رسالة خاصة بالتفاصيل.»"}},
     ],
     tasks: [
       {id: 51, lead_id: 12, due_at: iso(30), data: {owner: "owner", title: "ابعت العرض للزبون على الواتساب (0787654321)", text: "نص العرض…"}},
