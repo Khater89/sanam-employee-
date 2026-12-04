@@ -6,10 +6,11 @@
 -- posts: بوستات سما (status: draft | pending | approved | published | failed)
 -- tasks: مهام مجدولة (متابعة، تذكير، صيانة)
 -- log: سجل كل شي عمله كل موظف وتكلفته
+-- team_msgs: غرفة الفريق، رسائل ومهام داخلية بين الموظفين والمدير وعبد الرحمن (ref = المستلم)
 DO $$
 DECLARE t text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['leads','events','approvals','messages','posts','tasks','log'] LOOP
+  FOREACH t IN ARRAY ARRAY['leads','events','approvals','messages','posts','tasks','log','team_msgs'] LOOP
     EXECUTE format('CREATE TABLE IF NOT EXISTS %I (
       id bigserial PRIMARY KEY,
       kind text,

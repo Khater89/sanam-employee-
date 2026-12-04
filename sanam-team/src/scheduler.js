@@ -1,4 +1,5 @@
 // المجدول: كل دقيقة بيشغّل طابور الأحداث، وبمواعيد ثابتة بتوقيت عمّان:
+// - كل دقيقة: الموظفين بيردوا على رسائل غرفة الفريق
 // - كل 10 دقايق: سما بتنشر البوستات المعتمدة اللي إجى وقتها
 // - كل ساعة: فحص المهل
 // - 8 مساءً: التقرير اليومي
@@ -20,6 +21,7 @@ export function startScheduler(team, store, { every = 60_000 } = {}) {
     try {
       n++;
       await team.processEvents(20);
+      await team.room.processInbox();
       const t = ammanNow();
       if (n % 10 === 1) await team.sama.publishDue();
       if (n % 60 === 1) await team.slaCheck();

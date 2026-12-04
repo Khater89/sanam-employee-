@@ -22,6 +22,9 @@ export const config = {
   dryRun: env.DRY_RUN === "true",
   samaAutoPublish: env.SAMA_AUTO_PUBLISH === "true", // افتراضياً: كل بوست بدو موافقة عبد الرحمن
   nourEnabled: env.NOUR_ENABLED !== "false",
+
+  // غرفة الفريق: أقصى عدد ردود تلقائية بين الموظفين بـ 24 ساعة (حماية لرصيد Claude)
+  teamDailyLimit: Number(env.TEAM_DAILY_LIMIT || 40),
 };
 
 // ثوابت سنام
