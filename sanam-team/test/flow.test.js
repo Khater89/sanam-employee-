@@ -318,3 +318,49 @@ test("بوست فوري من سما: بينكتب «بانتظار موافقت�
   assert.equal(meta.calls.filter((c) => c.name === "publishPost").length, 0);
   assert.equal((await team.sama.publishNow(r.id)).ok, true);
 });
+
+test("صورة البوست: بتنرسم، بتنعرض برابط عام بمفتاح، وبتروح مع النشر", async () => {
+  const { config } = await import("../src/config.js");
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080"><rect width="1080" height="1080" fill="#DCEBF5"/><circle cx="540" cy="300" r="120" fill="#DAA71E"/></svg>';
+  const client = fakeClaude([{ match: sysHas("رسّامة"), reply: () => json({ svg }) }]);
+  const team = makeTeam({ store, meta, client });
+  const p = await store.insert("posts", { kind: "x", status: "approved", due_at: new Date().toISOString(), data: { text: TXT, image_idea: "شمس" } });
+  const withImg = await team.sama.attachImage(p.id);
+  assert.equal(withImg.data.image_svg, svg);
+  const srv = makeServer({ team, store, cfg: { adminToken: "adm" } }).listen(0);
+  try {
+    const base = `http://localhost:${srv.address().port}`;
+    let r = await fetch(`${base}/img/post/${p.id}-${withImg.data.image_key}.png`);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("content-type"), "image/png");
+    r = await fetch(`${base}/img/post/${p.id}-deadbeefdeadbeef.png`);
+    assert.equal(r.status, 404);
+    const st = await (await fetch(`${base}/api/state`, { headers: { Authorization: "Bearer adm" } })).json();
+    const sp = st.posts.find((x) => x.id === p.id);
+    assert.equal(sp.data.image_svg, undefined);
+    assert.ok(sp.data.image_path.endsWith(".png"));
+  } finally { srv.close(); }
+  const old = config.publicUrl;
+  config.publicUrl = "https://sanam.example";
+  try {
+    assert.equal((await team.sama.publishNow(p.id)).ok, true);
+    const call = meta.calls.find((c) => c.name === "publishPost");
+    assert.match(call.args[1], /^https:\/\/sanam\.example\/img\/post\/\d+-[a-f0-9]+\.png$/);
+  } finally { config.publicUrl = old; }
+});
+
+test("رسمة فيها كتابة أو سكربت بتنرفض وبتنحط الرسمة الاحتياطية", async () => {
+  const { safeSvg } = await import("../src/post-image.js");
+  assert.equal(safeSvg('<svg xmlns="http://www.w3.org/2000/svg"><text>سنام</text></svg>'), null);
+  assert.equal(safeSvg('<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>'), null);
+  assert.equal(safeSvg('<svg xmlns="http://www.w3.org/2000/svg"><image href="http://x/a.png"/></svg>'), null);
+  const store = memoryStore();
+  const client = fakeClaude([{ match: sysHas("رسّامة"), reply: () => json({ svg: "<svg><text>x</text></svg>" }) }, { match: sysHas("رسّامة"), reply: () => json({ svg: "bad" }) }]);
+  const team = makeTeam({ store, meta: fakeMeta(), client });
+  const p = await store.insert("posts", { kind: "x", status: "pending", data: { text: TXT } });
+  const out = await team.sama.attachImage(p.id);
+  assert.equal(out.data.image_generated, false);
+  assert.ok(out.data.image_svg.startsWith("<svg"));
+});

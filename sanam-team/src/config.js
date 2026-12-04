@@ -22,6 +22,9 @@ export const config = {
   dryRun: env.DRY_RUN === "true",
   samaAutoPublish: env.SAMA_AUTO_PUBLISH === "true", // افتراضياً: كل بوست بدو موافقة عبد الرحمن
   nourEnabled: env.NOUR_ENABLED !== "false",
+
+  // الرابط العام للخدمة (فيسبوك بيسحب صور البوستات منه)
+  publicUrl: env.PUBLIC_URL || (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : ""),
 };
 
 // ثوابت سنام

@@ -6,6 +6,8 @@ import { verifySignature, parseWebhook } from "./meta.js";
 import { STAGES } from "./lead.js";
 import { ADMIN_HTML, PRIVACY_HTML } from "./admin-page.js";
 import { makeChat, cleanHistory, CHAT_AGENTS } from "./agents/chat.js";
+import { toPng } from "./post-image.js";
+import { postImagePath } from "./agents/sama.js";
 
 function readBody(req, limit = 1e6) {
   return new Promise((resolve, reject) => {
@@ -45,8 +47,16 @@ export function makeServer({ team, store, cfg = config, client }) {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://x");
     const path = url.pathname;
+    let m0;
     try {
       if (path === "/health") return send(res, 200, { ok: true });
+      // صورة البوست: عامة بمفتاح عشوائي، لأنه فيسبوك بيسحبها من هون
+      if ((m0 = path.match(/^\/img\/post\/(\d+)-([a-f0-9]{8,40})\.png$/))) {
+        const p = await store.get("posts", Number(m0[1]));
+        if (!p || !p.data.image_svg || p.data.image_key !== m0[2]) return send(res, 404, "not found", "text/plain");
+        res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
+        return res.end(toPng(p.data.image_svg));
+      }
       if (path === "/privacy") return send(res, 200, PRIVACY_HTML, "text/html; charset=utf-8");
 
       // ---- فيسبوك ----
@@ -102,6 +112,12 @@ export function makeServer({ team, store, cfg = config, client }) {
           await store.update("tasks", Number(m[1]), { status: "done" });
           return send(res, 200, { ok: true });
         }
+        if ((m = path.match(/^\/api\/posts\/(\d+)\/image$/)) && req.method === "POST") {
+          const p = await store.get("posts", Number(m[1]));
+          if (!p || !["pending", "approved"].includes(p.status)) return send(res, 400, { error: "البوست مش قابل للتعديل" });
+          await team.sama.attachImage(p.id);
+          return send(res, 200, { ok: true });
+        }
         if ((m = path.match(/^\/api\/posts\/(\d+)\/publish$/)) && req.method === "POST") {
           const r = await team.sama.publishNow(Number(m[1]));
           return send(res, r.ok ? 200 : 400, r.ok ? r : { error: r.error || "النشر ما زبط" });
@@ -154,7 +170,11 @@ async function state(store, cfg) {
     store.find("log", { status: "daily_report" }, { desc: true, limit: 1 }),
     store.find("log", {}, { desc: true, limit: 80 }),
   ]);
-  const posts = [...openPosts, ...published];
+  // الـ SVG تقيل: اللوحة بتاخذ رابط الصورة بس
+  const posts = [...openPosts, ...published].map((p) => {
+    const { image_svg, ...data } = p.data;
+    return { ...p, data: { ...data, image_path: postImagePath(p) } };
+  });
   // نشاط الموظفين: بدون مهام المجدول الداخلية، وبدون تفاصيل ثقيلة
   const activity = log
     .filter((l) => l.kind !== "scheduler")

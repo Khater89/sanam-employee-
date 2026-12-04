@@ -22,6 +22,7 @@ export function startScheduler(team, store, { every = 60_000 } = {}) {
       await team.processEvents(20);
       const t = ammanNow();
       if (n % 10 === 1) await team.sama.publishDue();
+      if (n % 10 === 5) await team.sama.backfillImages();
       if (n % 60 === 1) await team.slaCheck();
       if (t.hour === 20) await once(`report:${t.date}`, () => team.dailyReport());
       if (t.weekday === "Sun" && t.hour === 9) await once(`plan:${t.date}`, () => team.sama.planWeek({ weekStart: t.date }));

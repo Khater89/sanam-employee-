@@ -3,6 +3,7 @@ import { askJSON } from "../claude.js";
 import { systemFor } from "../knowledge.js";
 import { check } from "../guard.js";
 import { config, SANAM, ammanNow } from "../config.js";
+import { drawPostImage, newImageKey } from "../post-image.js";
 
 // محاور المحتوى بالدور
 export const PILLARS = [
@@ -30,7 +31,28 @@ export function ammanSlotToISO(baseDate, dayOffset, hour) {
   return d.toISOString();
 }
 
+export const postImagePath = (p) => (p.data.image_svg && p.data.image_key ? `/img/post/${p.id}-${p.data.image_key}.png` : "");
+
 export function makeSama({ store, meta, log, client }) {
+  // رسمة للبوست (بألوان الشعار وعن موضوعه). بترجع البوست بعد التحديث.
+  async function attachImage(id) {
+    const p = await store.get("posts", id);
+    if (!p) return null;
+    const img = await drawPostImage({ text: p.data.text, image_idea: p.data.image_idea, pillar: p.data.pillar, client, log });
+    return store.update("posts", id, { data: { image_svg: img.svg, image_key: newImageKey(), image_generated: img.generated } });
+  }
+  async function ensureImage(p) {
+    return p.data.image_svg ? p : (await attachImage(p.id)) || p;
+  }
+  const imageUrl = (p) => (config.publicUrl && postImagePath(p) ? config.publicUrl + postImagePath(p) : undefined);
+  // بوستات مفتوحة بدون صورة (قبل ما تنضاف الميزة): وحدة كل مرة
+  async function backfillImages() {
+    const open = await store.find("posts", { status: ["pending", "approved"] }, { limit: 50 });
+    const p = open.find((x) => !x.data.image_svg);
+    if (p) await attachImage(p.id);
+    return !!p;
+  }
+
   async function planWeek({ weekStart = ammanNow().date } = {}) {
     const recent = [
       ...(await meta.recentPosts(8)),
@@ -70,6 +92,7 @@ export function makeSama({ store, meta, log, client }) {
         data: { ...post, pillar: pillar.title },
       });
       ids.push(row.id);
+      await attachImage(row.id);
     }
 
     if (ids.length && !config.samaAutoPublish) {
@@ -96,7 +119,8 @@ export function makeSama({ store, meta, log, client }) {
         await store.update("posts", p.id, { status: "failed", data: { error: bad.join("، ") } });
         continue;
       }
-      const r = await meta.publishPost(p.data.text, p.data.image_url);
+      const withImg = await ensureImage(p);
+      const r = await meta.publishPost(p.data.text, imageUrl(withImg));
       await store.update("posts", p.id, { status: r.ok ? "published" : "failed", data: { fb_id: r.id, error: r.error, published_at: now } });
       await log("sama", r.ok ? "published" : "publish_failed", { post_id: p.id, fb_id: r.id, error: r.error });
     }
@@ -129,6 +153,7 @@ export function makeSama({ store, meta, log, client }) {
         kind: "instant", status: "pending", due_at: new Date().toISOString(),
         data: { ...r.data, pillar: topic ? `بوست فوري: ${topic.slice(0, 60)}` : `بوست فوري: ${pillar.title}`, instant: true },
       });
+      await attachImage(row.id);
       return { ok: true, id: row.id, text: r.data.text };
     }
     await log("sama", "post_failed", { pillar: pillar.id, feedback, instant: true });
@@ -141,11 +166,12 @@ export function makeSama({ store, meta, log, client }) {
     if (!p || !["pending", "approved"].includes(p.status)) return { ok: false, error: "البوست مش جاهز للنشر" };
     const bad = check(p.data.text, "post");
     if (bad.length) return { ok: false, error: bad.join("، ") };
-    const r = await meta.publishPost(p.data.text, p.data.image_url);
+    const withImg = await ensureImage(p);
+    const r = await meta.publishPost(p.data.text, imageUrl(withImg));
     await store.update("posts", p.id, { status: r.ok ? "published" : "failed", due_at: new Date().toISOString(), data: { fb_id: r.id, error: r.error, published_at: new Date().toISOString(), now: true } });
     await log("sama", r.ok ? "published" : "publish_failed", { post_id: p.id, fb_id: r.id, error: r.error, now: true });
     return { ok: r.ok, fb_id: r.id, error: r.error, dry: !!r.dry };
   }
 
-  return { planWeek, publishDue, publishNow, draftNow };
+  return { planWeek, publishDue, publishNow, draftNow, attachImage, backfillImages };
 }

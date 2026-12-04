@@ -657,7 +657,8 @@ function postBatchCard(a){
       sv.onclick = () => act(sv, "/api/posts/" + p.id, {text: t.value}, "انحفظ التعديل");
       return el("div", {class: "post"},
         el("div", {class: "when"}, el("span", {}, el("b", {text: fmtDay(p.due_at)}), " الساعة " + fmtTime(p.due_at)), el("span", {text: p.data.pillar || ""})),
-        t, p.data.image_idea ? el("div", {class: "idea", text: "فكرة الصورة: " + p.data.image_idea}) : null, sv);
+        p.data.image_path ? el("img", {src: p.data.image_path, alt: "صورة البوست", loading: "lazy", style: "width:100%;max-width:320px;border-radius:10px;display:block;margin:6px 0"}) : el("div", {class: "idea", text: "سما عم ترسم الصورة…"}),
+        t, sv);
     }),
     el("div", {class: "act"}, note, ok, no));
 }
@@ -865,12 +866,15 @@ function renderPosts(){
   for (const p of list) {
     const row = el("div", {class: "prow"},
       el("div", {class: "h"}, el("span", {}, el("b", {text: fmtDay(p.due_at)}), " " + fmtTime(p.due_at)), el("span", {class: "pstat " + p.status, text: PSTAT[p.status] || p.status})),
+      p.data.image_path ? el("img", {src: p.data.image_path, alt: "صورة البوست", loading: "lazy", style: "width:100%;max-width:360px;border-radius:10px;display:block;margin:6px 0"}) : null,
       el("p", {text: p.data.text || ""}),
       p.data.error ? el("div", {class: "small", style: "color:var(--bad)", text: p.data.error}) : null);
     if (p.status === "pending" || p.status === "approved") {
       const pub = el("button", {class: "btn go", type: "button", text: "انشر هلأ على فيسبوك"});
       pub.onclick = (ev) => { ev.stopPropagation(); act(pub, "/api/posts/" + p.id + "/publish", {}, "انتشر البوست على صفحة سنام"); };
-      row.append(el("div", {style: "margin-top:8px"}, pub));
+      const img = el("button", {class: "btn", type: "button", text: p.data.image_path ? "رسمة جديدة" : "ارسم صورة"});
+      img.onclick = (ev) => { ev.stopPropagation(); img.textContent = "سما عم ترسم…"; act(img, "/api/posts/" + p.id + "/image", {}, "الصورة جاهزة"); };
+      row.append(el("div", {style: "margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"}, pub, img));
     }
     if (p.data.fb_id && !String(p.data.fb_id).startsWith("dry_")) row.append(el("a", {href: "https://www.facebook.com/" + p.data.fb_id, target: "_blank", rel: "noopener", class: "small", text: "شوفه على فيسبوك"}));
     row.onclick = () => row.classList.toggle("open");
