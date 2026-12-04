@@ -862,6 +862,12 @@ function renderPosts(){
       el("div", {class: "h"}, el("span", {}, el("b", {text: fmtDay(p.due_at)}), " " + fmtTime(p.due_at)), el("span", {class: "pstat " + p.status, text: PSTAT[p.status] || p.status})),
       el("p", {text: p.data.text || ""}),
       p.data.error ? el("div", {class: "small", style: "color:var(--bad)", text: p.data.error}) : null);
+    if (p.status === "pending" || p.status === "approved") {
+      const pub = el("button", {class: "btn go", type: "button", text: "انشر هلأ على فيسبوك"});
+      pub.onclick = (ev) => { ev.stopPropagation(); act(pub, "/api/posts/" + p.id + "/publish", {}, "انتشر البوست على صفحة سنام"); };
+      row.append(el("div", {style: "margin-top:8px"}, pub));
+    }
+    if (p.data.fb_id && !String(p.data.fb_id).startsWith("dry_")) row.append(el("a", {href: "https://www.facebook.com/" + p.data.fb_id, target: "_blank", rel: "noopener", class: "small", text: "شوفه على فيسبوك"}));
     row.onclick = () => row.classList.toggle("open");
     box.append(row);
   }

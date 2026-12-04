@@ -96,5 +96,17 @@ export function makeSama({ store, meta, log, client }) {
     return due.length;
   }
 
-  return { planWeek, publishDue };
+  // نشر فوري لبوست واحد بطلب عبد الرحمن من اللوحة (زر «انشر هلأ»)
+  async function publishNow(id) {
+    const p = await store.get("posts", id);
+    if (!p || !["pending", "approved"].includes(p.status)) return { ok: false, error: "البوست مش جاهز للنشر" };
+    const bad = check(p.data.text, "post");
+    if (bad.length) return { ok: false, error: bad.join("، ") };
+    const r = await meta.publishPost(p.data.text, p.data.image_url);
+    await store.update("posts", p.id, { status: r.ok ? "published" : "failed", due_at: new Date().toISOString(), data: { fb_id: r.id, error: r.error, published_at: new Date().toISOString() } });
+    await log("sama", r.ok ? "published" : "publish_failed", { post_id: p.id, fb_id: r.id, error: r.error, now: true });
+    return { ok: r.ok, fb_id: r.id, error: r.error, dry: !!r.dry };
+  }
+
+  return { planWeek, publishDue, publishNow };
 }

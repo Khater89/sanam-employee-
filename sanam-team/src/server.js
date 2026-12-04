@@ -102,6 +102,10 @@ export function makeServer({ team, store, cfg = config, client }) {
           await store.update("tasks", Number(m[1]), { status: "done" });
           return send(res, 200, { ok: true });
         }
+        if ((m = path.match(/^\/api\/posts\/(\d+)\/publish$/)) && req.method === "POST") {
+          const r = await team.sama.publishNow(Number(m[1]));
+          return send(res, r.ok ? 200 : 400, r.ok ? r : { error: r.error || "النشر ما زبط" });
+        }
         if ((m = path.match(/^\/api\/posts\/(\d+)$/)) && req.method === "POST") {
           const p = await store.get("posts", Number(m[1]));
           if (!p || !["pending", "approved"].includes(p.status)) return send(res, 400, { error: "البوست مش قابل للتعديل" });

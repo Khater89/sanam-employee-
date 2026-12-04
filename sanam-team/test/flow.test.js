@@ -271,3 +271,18 @@ test("مهندس IT بيفحص النظام وما بيكشف قيمة أي مف
     srv.close();
   }
 });
+
+const TXT = "الشمسي بيشتغل بالشتا؟ آه بيشتغل، بس إنتاجه بيقل عن الصيف لأنه النهار أقصر والشمس أوطى والغيوم بتخفف الإشعاع. عشان هيك بنصمم النظام على استهلاكك طول السنة مش على شهر واحد، وكل التفاصيل بتوصلك بعرض مكتوب قبل أي التزام.\n\nتواصل معنا على واتساب 0790619770\n#سنام #طاقة_شمسية #الأردن";
+test("زر «انشر هلأ»: بوست مجدول بينشر فوراً ومرة وحدة بس", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const team = makeTeam({ store, meta, client: fakeClaude([]) });
+  const p = await store.insert("posts", { kind: "x", status: "approved", due_at: new Date(Date.now() + 864e5).toISOString(), data: { text: TXT } });
+  const r = await team.sama.publishNow(p.id);
+  assert.equal(r.ok, true);
+  assert.equal(meta.calls.filter((c) => c.name === "publishPost").length, 1);
+  assert.equal((await store.get("posts", p.id)).status, "published");
+  const again = await team.sama.publishNow(p.id);
+  assert.equal(again.ok, false);
+  assert.equal(meta.calls.filter((c) => c.name === "publishPost").length, 1);
+});
