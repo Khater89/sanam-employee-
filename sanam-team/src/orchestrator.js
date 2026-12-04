@@ -8,11 +8,12 @@ import { makeOps, funnelReport, reportText } from "./agents/ops.js";
 import { check } from "./guard.js";
 import { config, ammanNow } from "./config.js";
 import { note } from "./lead.js";
+import { makeTeamRoom, handoffFor } from "./team-room.js";
 
 const MAX_STEPS = 3; // حد أقصى للتحويلات التلقائية لنفس البطاقة بالمرة الوحدة
 const HOUR = 36e5;
 
-export function makeTeam({ store, meta, client, fetchImpl }) {
+export function makeTeam({ store, meta, client, fetchImpl, cfg = config }) {
   async function log(agent, action, detail = {}, usage) {
     await store.insert("log", { kind: agent, status: action, data: { ...detail, usage } });
   }
@@ -22,6 +23,18 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
   const pricing = makePricing(deps);
   const sama = makeSama(deps);
   const ops = makeOps(deps);
+  const room = makeTeamRoom({ store, log, client, cfg });
+
+  // كل ما بطاقة توصل مرحلة جديدة، الموظف اللي خلّص بيبعت رسالة تسليم للي بعده بغرفة الفريق
+  async function announce(row) {
+    const h = row && handoffFor(row);
+    if (!h) return;
+    try {
+      await room.handoff(h);
+    } catch (e) {
+      console.error("[team] handoff", e.message);
+    }
+  }
 
   // مين مسؤول عن كل مرحلة (جدول التوجيه)
   const ROUTES = {
@@ -32,6 +45,7 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
   async function advance(leadId) {
     for (let step = 0; step < MAX_STEPS; step++) {
       const row = await store.get("leads", leadId);
+      await announce(row);
       const run = row && ROUTES[row.status];
       if (!run) return row;
       try {
@@ -43,6 +57,9 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
         note(lead, "manager", `خطأ: ${e.message}`);
         await store.update("leads", leadId, { status: "needs_owner", data: lead });
         await log("manager", "agent_error", { lead_id: leadId, stage: row.status, error: e.message });
+        await announce(await store.get("leads", leadId));
+        await room.handoff({ from: "manager", to: "it", kind: "alert", lead_id: leadId, key: `err:${row.status}:${Date.now()}`,
+          text: `صار خطأ مع ${row.data?.a?.name || `زبون #${leadId}`} بمرحلة «${row.status}»: ${e.message}. شوف إذا السبب تقني (مفتاح، صلاحية، أداة).` }).catch(() => {});
         return null;
       }
     }
@@ -169,8 +186,11 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
   async function setStage(leadId, stage) {
     const row = await store.get("leads", leadId);
     if (!row) throw new Error("مش موجود");
-    if (stage === "won") return ops.onWon(row);
-    if (stage === "installed") return ops.onInstalled(row);
+    if (stage === "won" || stage === "installed") {
+      const up = await (stage === "won" ? ops.onWon(row) : ops.onInstalled(row));
+      await announce(up);
+      return up;
+    }
     note(row.data, "owner", `المرحلة: ${stage}`);
     const up = await store.update("leads", leadId, { status: stage, data: row.data });
     await advance(leadId);
@@ -195,12 +215,14 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
     const { date } = ammanNow();
     const r = await funnelReport(store, { since: new Date(Date.now() - 24 * HOUR).toISOString() });
     const late = await slaCheck();
-    const text = `${reportText(r, date)}${late.length ? `\nمتأخر: ${late.map((l) => `#${l.id} (${l.stage})`).join("، ")}` : ""}`;
+    const tasks = await room.openTasks();
+    const lateTasks = tasks.filter((t) => t.late);
+    const text = `${reportText(r, date)}${late.length ? `\nمتأخر: ${late.map((l) => `#${l.id} (${l.stage})`).join("، ")}` : ""}${tasks.length ? `\nمهام الفريق المفتوحة: ${tasks.length}${lateTasks.length ? ` (متأخر ${lateTasks.length}: ${lateTasks.map((t) => `${t.to}: ${t.text.slice(0, 40)}`).join("؛ ")})` : ""}` : ""}`;
     await store.insert("log", { kind: "manager", status: "daily_report", ref: date, data: { text, ...r, late } });
     return text;
   }
 
-  return { ingest, processEvents, advance, decide, setStage, slaCheck, dailyReport, sama, nour, engineer, pricing, ops, log };
+  return { ingest, processEvents, advance, decide, setStage, slaCheck, dailyReport, sama, nour, engineer, pricing, ops, room, log };
 }
 
 // بيبدّل السعر بالنص بكل أشكاله: 2600 و 2,600 و 2٬600 و ٢٦٠٠

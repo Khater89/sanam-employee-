@@ -81,6 +81,29 @@ a{color:var(--sprout)}
 .chip[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:#2A1E00}
 .chip.alert{border-color:rgba(255,184,28,.6);color:#FFD877}
 
+/* ---------- غرفة الفريق ---------- */
+.room-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.room-list{display:grid;gap:0;max-height:560px;overflow:auto}
+.thread{padding:12px 18px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.thread:last-child{border-bottom:0}
+.tmsg{display:grid;gap:2px;padding-inline-start:12px;border-inline-start:3px solid var(--line)}
+.tmsg.reply{margin-inline-start:18px}
+.tmsg.unread{border-color:var(--amber);background:var(--amber-bg);border-radius:0 var(--radius-s) var(--radius-s) 0;padding:6px 12px}
+.tmsg .hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.tmsg .hd b{color:var(--text);font-weight:600}
+.tmsg .tx{white-space:pre-wrap;font-size:14.5px;line-height:1.75;overflow-wrap:anywhere}
+.tmsg .ac{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.tmsg .ac .btn{min-height:32px;padding:3px 12px;font-size:13px}
+.kchip{font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.kchip.task{border-color:var(--leaf);color:var(--sprout)}
+.kchip.alert,.kchip.late{border-color:var(--bad);color:var(--bad)}
+.kchip.done{background:var(--ok-bg);border-color:var(--ok-bg);color:var(--sprout)}
+.room-form{border-radius:0 0 var(--radius-m) var(--radius-m)}
+.room-form select{flex:0 1 170px}
+.room-form .chk{flex-basis:auto;display:flex;gap:6px;align-items:center;font-weight:500}
+.room-form .re{flex-basis:100%;font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.room-form .re button{border:0;background:none;color:var(--bad);cursor:pointer;padding:0;font-size:13px}
+
 /* ---------- الصفحة ---------- */
 main{max-width:1180px;margin:auto;padding:22px 16px 60px;display:grid;gap:28px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
 .col{display:grid;gap:28px;min-width:0}
@@ -366,6 +389,24 @@ dialog.help::backdrop{background:rgba(9,22,11,.5)}
     <div class="office" id="office"></div>
   </section>
 
+  <section class="full" aria-labelledby="hRoom">
+    <div class="room-h"><h2 id="hRoom">غرفة الفريق <span class="kchip alert" id="cRoom" hidden></span></h2>
+      <button class="btn quiet" id="roomReadAll" type="button" hidden>علّم رسايلي كلها مقروءة</button></div>
+    <p class="lede">هون الموظفين بيحكوا مع بعض ومع المدير ومعك. كل شي هون داخلي، ما بيوصل لزبون ولا لفيسبوك. ابعت لأي موظف وبيرد عليك خلال دقايق.</p>
+    <div class="panel">
+      <div class="who-pick" id="roomPick" role="group" aria-label="اعرض رسائل موظف معيّن"></div>
+      <div class="room-list" id="roomList" aria-live="polite"></div>
+      <form class="ask room-form" id="roomForm">
+        <label for="roomText">ابعت رسالة للفريق</label>
+        <div class="re" id="roomRe" hidden></div>
+        <select class="field" id="roomTo" aria-label="لمين"></select>
+        <input class="field" id="roomText" placeholder="مثلاً: يا مهندس، شو ناقص بتصميم أم يزن؟" autocomplete="off" maxlength="2000">
+        <label class="chk"><input type="checkbox" id="roomTask"> هاي مهمة</label>
+        <button class="btn go" type="submit" id="roomSend">ابعت</button>
+      </form>
+    </div>
+  </section>
+
   <div class="col">
     <section aria-labelledby="hApprovals">
       <h2 id="hApprovals">بدها قرارك <span class="count num" id="cApprovals"></span></h2>
@@ -519,8 +560,8 @@ async function api(path, body){
   return j;
 }
 async function act(btn, path, body, okMsg){
-  try { await busy(btn, () => api(path, body)); if (okMsg) toast(okMsg); await load(); }
-  catch (e) { if (e instanceof AuthError) return showLogin("انتهت الجلسة، ادخل مرة ثانية."); toast(e.message, true); }
+  try { await busy(btn, () => api(path, body)); if (okMsg) toast(okMsg); await load(); return true; }
+  catch (e) { if (e instanceof AuthError) { showLogin("انتهت الجلسة، ادخل مرة ثانية."); return false; } toast(e.message, true); return false; }
 }
 
 // ---------- الحالة ----------
@@ -537,7 +578,7 @@ async function load(){
 function render(){
   DIRTY = false;
   renderNow();
-  renderTop(); renderString(); renderApprovals(); renderTasks(); renderLeads(); renderTeam(); renderPosts();
+  renderTop(); renderString(); renderApprovals(); renderTasks(); renderLeads(); renderTeam(); renderRoom(); renderPosts();
   $("#report").textContent = S.report || "لسا ما طلع تقرير. اكبس «طلّع تقرير هلأ» فوق.";
   $("#reportAt").textContent = S.report_at ? "طلع " + fmtDay(S.report_at) + " الساعة " + fmtTime(S.report_at) + ". المدير بيطلّع تقرير كل يوم الساعة 8 مساءً." : "المدير بيطلّع تقرير كل يوم الساعة 8 مساءً.";
 }
@@ -553,6 +594,8 @@ function renderNow(){
   if (batches.length) add("", "بوستات سما للأسبوع جاهزة", "اقرأها، عدّل إذا بدك، واعتمدها مرة وحدة. ما بتنزل قبل موافقتك.", "افتح البوستات", () => go("#hApprovals"));
   const mine = S.tasks.filter((t) => t.data.owner === "owner");
   if (mine.length) add("", mine.length === 1 ? "عندك مهمة وحدة" : "عندك " + mine.length + " مهام", mine[0].data.title, "افتح المهام", () => go("#hTasks"));
+  const toMe = (S.team || []).filter((t) => t.to === "owner" && t.status === "new");
+  if (toMe.length) add("", toMe.length === 1 ? "رسالة من " + (WHO[toMe[0].from] || toMe[0].from) + " بغرفة الفريق" : toMe.length + " رسائل إلك بغرفة الفريق", toMe[0].text.slice(0, 140), "افتح الرسائل", () => { ROOM_WHO = "owner"; renderRoom(); go("#hRoom"); });
   const stuck = S.leads.filter((l) => l.status === "needs_owner");
   for (const l of stuck.slice(0, 3)) add("", "زبون محتاجك: " + (l.data.a?.name || "#" + l.id), l.data.flag || "الموظفين وقفوا وبدهم قرارك.", "افتح بطاقته", () => openLead(l.id));
   if (!items.length || items.every((x) => x.classList.contains("setup"))) add("calm", "ما في إشي بستناك هلأ", S.leads.length ? "الفريق شغّال. بترجع لهون لما يصير في عرض أو بوستات أو زبون محتاجك." : "لسا ما إجا زبائن. أول ما حد يحكي معنا على فيسبوك بيطلع هون.");
@@ -819,6 +862,8 @@ function staffStatus(k){
     if (bad) return {s: "wait", t: bad === 1 ? "في خطأ واحد بالنظام، اسألني" : "في " + bad + " أخطاء بالنظام، اسألني"};
     if (!m.facebookReady) return {s: "busy", t: "ناقص ربط فيسبوك"};
   }
+  const inbox = (S.team || []).filter((t) => t.to === k && t.status === "new").length;
+  if (inbox && m.claudeReady) return {s: "work", t: inbox === 1 ? "وصلته رسالة، بيرد هلأ" : "وصله " + inbox + " رسائل، بيرد هلأ"};
   const last = S.activity.find((x) => x.agent === k);
   const age = last ? Date.now() - new Date(last.at).getTime() : Infinity;
   if (last && age < 6 * 36e5 && (ERR_ACTS.has(last.action) || last.ok === false)) return {s: "err", t: "صار معه خطأ"};
@@ -866,6 +911,75 @@ function renderPosts(){
     box.append(row);
   }
 }
+
+// ---------- غرفة الفريق ----------
+const KIND = {message: "رسالة", task: "مهمة", handoff: "تسليم", alert: "تنبيه", announce: "للكل"};
+const ROOM_TO = ["manager","sama","nour","engineer","pricing","projects","aftersales","finance","it","all"];
+let ROOM_WHO = null, ROOM_REPLY = null;
+function threadsOf(list){
+  const by = new Map();
+  for (const t of list.slice().sort((a, b) => a.id - b.id)) { const k = t.thread || t.id; if (!by.has(k)) by.set(k, []); by.get(k).push(t); }
+  return [...by.values()].sort((a, b) => b[b.length - 1].id - a[a.length - 1].id);
+}
+function renderRoom(){
+  const all = S.team || [];
+  const unread = all.filter((t) => t.to === "owner" && t.status === "new").length;
+  $("#cRoom").textContent = unread === 1 ? "رسالة جديدة إلك" : unread + " رسائل جديدة إلك"; $("#cRoom").hidden = !unread;
+  $("#roomReadAll").hidden = unread < 2;
+  const pick = $("#roomPick");
+  const chip = (k, label) => el("button", {type: "button", "aria-pressed": String(ROOM_WHO === k), text: label, onclick: () => { ROOM_WHO = ROOM_WHO === k ? null : k; renderRoom(); }});
+  pick.replaceChildren(chip(null, "الكل"), chip("owner", "إلك"), ...ROOM_TO.filter((k) => k !== "all").map((k) => chip(k, WHO[k])));
+  pick.firstChild.onclick = () => { ROOM_WHO = null; renderRoom(); };
+  const sel = $("#roomTo"), keep = sel.value;
+  if (!sel.options.length) sel.append(...ROOM_TO.map((k) => el("option", {value: k, text: k === "all" ? "الفريق كله (إعلان)" : WHO[k]})));
+  if (keep) sel.value = keep;
+  let threads = threadsOf(all);
+  if (ROOM_WHO) threads = threads.filter((th) => th.some((t) => t.from === ROOM_WHO || t.to === ROOM_WHO));
+  const box = $("#roomList"); box.replaceChildren();
+  if (!threads.length) { box.append(el("div", {class: "empty-note", text: all.length ? "ما في رسائل لهالموظف." : "لسا ما في رسائل. لما زبون ينتقل من موظف لموظف بتطلع رسالة تسليم هون، وإنت بتقدر تبعت لأي واحد من تحت."})); return; }
+  const now = Date.now();
+  for (const th of threads.slice(0, 15)) {
+    box.append(el("div", {class: "thread"}, ...th.map((t, i) => {
+      const late = t.kind === "task" && t.status !== "done" && t.due_at && new Date(t.due_at).getTime() < now;
+      const lead = t.lead_id ? S.leads.find((l) => l.id === t.lead_id) : null;
+      const mine = t.to === "owner";
+      const acts = [];
+      if (i === th.length - 1 && t.from !== "owner" && WHO[t.from]) acts.push(el("button", {class: "btn quiet", type: "button", text: "رد", onclick: () => startReply(t)}));
+      if (mine && t.kind === "task" && t.status !== "done") acts.push(el("button", {class: "btn", type: "button", text: "خلصت", onclick: (e) => act(e.currentTarget, "/api/team/" + t.id + "/done", {}, "تمام، انعلّمت خلصت")}));
+      else if (mine && t.status === "new") acts.push(el("button", {class: "btn", type: "button", text: "شفتها", onclick: (e) => act(e.currentTarget, "/api/team/" + t.id + "/read", {}, "انعلّمت مقروءة")}));
+      return el("div", {class: "tmsg" + (i ? " reply" : "") + (mine && t.status === "new" ? " unread" : "")},
+        el("div", {class: "hd"}, el("b", {text: (WHO[t.from] || t.from) + " ← " + (t.to === "all" ? "الكل" : WHO[t.to] || t.to)}),
+          el("span", {class: "kchip " + t.kind, text: KIND[t.kind] || t.kind}),
+          t.kind === "task" ? el("span", {class: "kchip " + (t.status === "done" ? "done" : late ? "late" : ""), text: t.status === "done" ? "خلصت" : late ? "متأخرة" : t.due_at ? "موعدها " + fmtDay(t.due_at) : "مفتوحة"}) : null,
+          lead ? el("a", {href: "#", onclick: (e) => { e.preventDefault(); openLead(lead.id); }, text: lead.data.a?.name || "#" + lead.id}) : null,
+          el("span", {text: ago(t.at)})),
+        el("div", {class: "tx", text: t.text}),
+        acts.length ? el("div", {class: "ac"}, ...acts) : null);
+    })));
+  }
+}
+function startReply(t){
+  ROOM_REPLY = t;
+  const re = $("#roomRe"); re.hidden = false;
+  re.replaceChildren("رد على " + (WHO[t.from] || t.from) + ": «" + t.text.slice(0, 60) + (t.text.length > 60 ? "…" : "") + "»", el("button", {type: "button", text: "إلغاء", onclick: cancelReply}));
+  $("#roomTo").value = t.from; $("#roomTo").disabled = true; $("#roomText").focus();
+}
+function cancelReply(){ ROOM_REPLY = null; $("#roomRe").hidden = true; $("#roomTo").disabled = false; }
+$("#roomForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("#roomText").value.trim(); if (!text) return $("#roomText").focus();
+  const to = $("#roomTo").value, task = $("#roomTask").checked;
+  const body = {to, text, kind: task ? "task" : "message"};
+  if (task) body.due_days = 1;
+  if (ROOM_REPLY) { body.reply_to = ROOM_REPLY.id; body.lead_id = ROOM_REPLY.lead_id; }
+  const ok = await act($("#roomSend"), "/api/team", body, to === "all" ? "انبعت للفريق كله" : "انبعتت لـ" + WHO[to] + ". بيرد خلال دقايق.");
+  if (ok) {
+    $("#roomText").value = ""; $("#roomTask").checked = false; cancelReply();
+    // الرد بيوصل خلال دقيقة تقريباً
+    if (to !== "all") for (const ms of [20000, 60000]) setTimeout(() => autoLoad(), ms);
+  }
+});
+$("#roomReadAll").onclick = () => act($("#roomReadAll"), "/api/team/read-all", {}, "كل رسايلك صارت مقروءة");
 
 // ---------- المحادثة ----------
 const CHAT_WHO = ["manager","sama","nour","engineer","pricing","projects","aftersales","finance","it"];
@@ -959,6 +1073,16 @@ function demoApi(path, body){
   if ((m = path.match(/^\/api\/approvals\/(\d+)$/))) { D.approvals = D.approvals.filter((a) => a.id !== +m[1]); return Promise.resolve({ok: true}); }
   if ((m = path.match(/^\/api\/tasks\/(\d+)\/done$/))) { D.tasks = D.tasks.filter((t) => t.id !== +m[1]); return Promise.resolve({ok: true}); }
   if ((m = path.match(/^\/api\/leads\/(\d+)\/stage$/))) { const l = D.leads.find((x) => x.id === +m[1]); l.status = body.stage; l.updated_at = new Date().toISOString(); return Promise.resolve({ok: true}); }
+  if (path === "/api/team") {
+    const id = Math.max(0, ...D.team.map((t) => t.id)) + 1, at = new Date().toISOString();
+    const parent = body.reply_to ? D.team.find((t) => t.id === body.reply_to) : null;
+    if (parent && parent.to === "owner" && parent.status === "new") parent.status = "read";
+    D.team.unshift({id, kind: body.to === "all" ? "announce" : body.kind, status: body.to === "all" ? "read" : "new", lead_id: body.lead_id || null, due_at: body.due_days ? new Date(Date.now() + 864e5).toISOString() : null, at, from: "owner", to: body.to, text: body.text, thread: parent ? parent.thread : id, reply_to: body.reply_to || null});
+    if (body.to !== "all") setTimeout(() => { const t = D.team.find((x) => x.id === id); t.status = "read"; D.team.unshift({id: id + 1, kind: "message", status: "new", lead_id: t.lead_id, at: new Date().toISOString(), from: body.to, to: "owner", text: "تمام عبد الرحمن، وصلتني. (هاد رد تجريبي)", thread: t.thread, reply_to: id}); }, 1500);
+    return Promise.resolve({ok: true, id});
+  }
+  if ((m = path.match(/^\/api\/team\/(\d+)\/(read|done)$/))) { const t = D.team.find((x) => x.id === +m[1]); if (t) t.status = m[2]; return Promise.resolve({ok: true}); }
+  if (path === "/api/team/read-all") { for (const t of D.team) if (t.to === "owner" && t.status === "new") t.status = "read"; return Promise.resolve({ok: true}); }
   if (path === "/api/chat") {
     const last = body.messages[body.messages.length - 1].text;
     const reply = body.agent === "manager"
@@ -1024,6 +1148,17 @@ function makeDemo(){
       {agent: "projects", action: "plan", at: iso(50), lead_id: 10},
       {agent: "aftersales", action: "schedule", at: iso(390), lead_id: 6},
       {agent: "manager", action: "daily_report", at: iso(16)},
+    ],
+    team: [
+      {id: 9, kind: "message", status: "new", lead_id: 13, at: iso(0.4), from: "manager", to: "owner", text: "محل الياسمين طالب مربوط على الشبكة وهو تجاري. نور بتقدر تعرض عليه هجين. توافق نحكيله هيك؟", thread: 7, reply_to: 8},
+      {id: 8, kind: "message", status: "read", lead_id: 13, at: iso(0.6), from: "nour", to: "manager", text: "الزبون قال ما بده بطاريات. بنعرض عليه شي ثاني ولا بنعتذر؟", thread: 7, reply_to: 7},
+      {id: 7, kind: "alert", status: "read", lead_id: 13, at: iso(5), from: "manager", to: "nour", text: "محل حلويات الياسمين تجاري وطالب مربوط. ارجعيله واسأليه إذا بيقبل هجين.", thread: 7},
+      {id: 6, kind: "task", status: "read", lead_id: 8, due_at: fut(20), at: iso(3), from: "manager", to: "pricing", text: "تصميم أم يزن خلص. سعّره اليوم لو سمحت.", thread: 5, reply_to: 5},
+      {id: 5, kind: "handoff", status: "read", lead_id: 8, at: iso(3.1), from: "engineer", to: "pricing", text: "خلّصت تصميم أم يزن: 6.1 kWp. جاهز للتسعير.", thread: 5},
+      {id: 4, kind: "message", status: "read", at: iso(6), from: "nour", to: "sama", text: "اليوم 4 ناس سألوا إذا الألواح بتشتغل بالشتا. بتنفع فكرة بوست؟", thread: 3, reply_to: 3},
+      {id: 3, kind: "message", status: "read", at: iso(6.2), from: "sama", to: "nour", text: "شو أكثر سؤال بيسألوه الناس هالأسبوع؟", thread: 3},
+      {id: 2, kind: "task", status: "read", lead_id: 10, due_at: iso(4), at: iso(40), from: "manager", to: "projects", text: "رتّب قائمة الكشف لمصنع سحاب وابعتها لعبد الرحمن.", thread: 2},
+      {id: 1, kind: "announce", status: "read", at: iso(30), from: "owner", to: "all", text: "يوم الجمعة ما في كشوفات. أي موعد خلّوه للسبت.", thread: 1},
     ],
     report: "تقرير سنام – 2026-11-29\nزبائن: 9 (أولوية عالية مفتوحة: 2)\nجديد: 1 · قيد التأهيل: 1 · تم التصميم: 1 · عرض بانتظار موافقة عبد الرحمن: 1\nبدها قرارك: 2 موافقة\nتكلفة الموظفين الآليين: $1.84",
     report_at: iso(16),

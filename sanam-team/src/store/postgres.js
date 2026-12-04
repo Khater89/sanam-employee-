@@ -3,7 +3,7 @@ import pg from "pg";
 import { readFile } from "node:fs/promises";
 
 const COLS = ["kind", "status", "lead_id", "ref", "due_at"];
-const TABLES = new Set(["leads", "events", "approvals", "messages", "posts", "tasks", "log"]);
+const TABLES = new Set(["leads", "events", "approvals", "messages", "posts", "tasks", "log", "team_msgs"]);
 const tbl = (c) => {
   if (!TABLES.has(c)) throw new Error(`unknown table ${c}`);
   return c;
