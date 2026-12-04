@@ -142,3 +142,26 @@ test("اللوحة: عبد الرحمن بيبعت للكل ولموظف، وب�
     srv.close();
   }
 });
+
+test("التحويل لزميل ما بيصفّر العمق، ورسائل عبد الرحمن الكثيرة ما بتسد طابور الموظفين", async () => {
+  const store = memoryStore();
+  // كل موظف بيحوّل لزميله بدل ما يرد: لازم يوقفوا عند الحد
+  const script = Array.from({ length: 30 }, (_, i) => [
+    { match: (p) => sysHas("غرفة الفريق")(p) && p.messages.length === 1, reply: () => toolUse(["send_team_message", { to: i % 2 ? "engineer" : "pricing", text: "مش عندي، شوفها إنت" }]) },
+    { match: sysHas("غرفة الفريق"), reply: () => text("لا_رد") },
+  ]).flat();
+  const client = fakeClaude(script);
+  const team = makeTeam({ store, meta: fakeMeta(), client, cfg: { ...cfgOn, teamDailyLimit: 100 } });
+  await team.room.send({ from: "owner", to: "engineer", text: "سعّر هالزبون" });
+  for (let i = 0; i < 12; i++) await team.room.processInbox();
+  const msgs = await store.find("team_msgs", {});
+  assert.ok(msgs.length <= 8, `انبعت ${msgs.length}`);
+  assert.equal(Math.max(...msgs.map((m) => m.data.depth)), 6);
+
+  const store2 = memoryStore();
+  const client2 = fakeClaude([{ match: () => true, reply: () => text("لا_رد") }]);
+  const team2 = makeTeam({ store: store2, meta: fakeMeta(), client: client2, cfg: cfgOn });
+  for (let i = 0; i < 55; i++) await team2.room.send({ from: "manager", to: "owner", text: `تنبيه ${i}` });
+  await team2.room.send({ from: "owner", to: "it", text: "افحص النظام" });
+  assert.equal(await team2.room.processInbox(), 1);
+});

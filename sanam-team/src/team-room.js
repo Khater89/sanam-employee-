@@ -34,7 +34,7 @@ export function makeTeamRoom({ store, log, client, cfg = {} }) {
   const dailyLimit = Number(cfg.teamDailyLimit) || 40;
 
   // ---------- إرسال ----------
-  async function send({ from, to, text, kind = "message", lead_id = null, reply_to = null, due_days, title, key }) {
+  async function send({ from, to, text, kind = "message", lead_id = null, reply_to = null, due_days, title, key, via = null }) {
     text = String(text || "").trim().slice(0, MAX_TEXT);
     if (!text) throw new Error("الرسالة فاضية");
     if (!KINDS.includes(kind)) throw new Error("نوع الرسالة مش معروف");
@@ -54,13 +54,16 @@ export function makeTeamRoom({ store, log, client, cfg = {} }) {
       thread = parent.data.thread || parent.id;
       depth = (parent.data.depth || 0) + 1;
       lead_id ??= parent.lead_id;
+    } else if (via) {
+      // موظف بيحوّل لزميل وهو عم يرد على رسالة: موضوع جديد بس العمق بيكمّل، عشان ما يلفوا للأبد
+      depth = (via.data?.depth || 0) + 1;
     }
     // التسليم والإعلان للعلم بس: ما بيستنوا رد من موظف. اللي لعبد الرحمن بيضل "جديد" لحد ما يشوفه.
     const status = (kind === "handoff" || kind === "announce") && to !== "owner" ? "read" : "new";
     const due_at = kind === "task" && Number(due_days) >= 0 ? new Date(Date.now() + Number(due_days) * DAY).toISOString() : null;
     const row = await store.insert("team_msgs", {
       kind, status, lead_id, ref: to, due_at,
-      data: { from, to, text, thread, reply_to: reply_to ? Number(reply_to) : null, depth, title: title || null, key: key || null },
+      data: { from, to, text, thread, reply_to: reply_to ? Number(reply_to) : null, depth, title: title || null, key: key || null, via: via?.id ?? null },
     });
     if (!thread) await store.update("team_msgs", row.id, { data: { thread: row.id } });
     return { ...row, data: { ...row.data, thread: thread || row.id } };
@@ -96,7 +99,8 @@ export function makeTeamRoom({ store, log, client, cfg = {} }) {
   }
 
   // ---------- الأدوات اللي بيستعملها كل موظف ----------
-  function tools(agent) {
+  // current: الرسالة اللي الموظف عم يرد عليها هلأ (بالرد التلقائي)، فاضية بمحادثة عبد الرحمن
+  function tools(agent, current = null) {
     const out = [
       {
         name: "send_team_message",
@@ -114,7 +118,7 @@ export function makeTeamRoom({ store, log, client, cfg = {} }) {
           additionalProperties: false,
         },
         run: async (i) => {
-          const m = await send({ from: agent, to: i.to, text: i.text, kind: i.kind || "message", lead_id: i.lead_id ?? null, due_days: i.due_days });
+          const m = await send({ from: agent, to: i.to, text: i.text, kind: i.kind || "message", lead_id: i.lead_id ?? current?.lead_id ?? null, due_days: i.due_days, via: current });
           await log(agent, "team_send", { to: i.to, msg_id: m.id, lead_id: m.lead_id });
           return { sent: true, id: m.id, to: NAMES[i.to] };
         },
@@ -167,7 +171,7 @@ export function makeTeamRoom({ store, log, client, cfg = {} }) {
 
   async function drain(limit) {
     if (!cfg.claudeReady) return 0;
-    const pending = (await store.find("team_msgs", { status: "new" }, { limit: 50 })).filter((m) => MEMBERS[m.ref]);
+    const pending = await store.find("team_msgs", { status: "new", ref: Object.keys(MEMBERS) }, { limit: 50 });
     let n = 0;
     for (const m of pending.slice(0, limit)) {
       if (await usedToday() >= dailyLimit) {
@@ -215,7 +219,7 @@ export function makeTeamRoom({ store, log, client, cfg = {} }) {
       lead ? `<بطاقة_الزبون>\n${JSON.stringify(lead)}\n</بطاقة_الزبون>` : "",
       `<رسالة_جديدة نوع="${m.kind}" رقم="${m.id}" من="${NAMES[m.data.from] || m.data.from}">\n${m.data.text}\n</رسالة_جديدة>`,
     ].filter(Boolean).join("\n\n");
-    const res = await runAgent({ agent: `team:${agent}`, system, messages: [{ role: "user", content }], tools: tools(agent), effort: "low", maxTurns: 4, client });
+    const res = await runAgent({ agent: `team:${agent}`, system, messages: [{ role: "user", content }], tools: tools(agent, m), effort: "low", maxTurns: 4, client });
     await log(agent, "team_reply", { msg_id: m.id, lead_id: m.lead_id, ok: !!res.text }, res.usage);
     const text = (res.text || "").trim();
     if (!text || text.includes(NO_REPLY) || !recipients().includes(m.data.from)) return null;
