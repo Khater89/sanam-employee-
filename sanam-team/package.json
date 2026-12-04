@@ -1,0 +1,21 @@
+{
+  "name": "sanam-team",
+  "version": "0.1.0",
+  "description": "فريق موظفي سنام الآليين: سما، نور، المهندس، التسعير، المشاريع، ما بعد البيع، المالية، والمدير",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js",
+    "migrate": "node src/store/migrate.js",
+    "sync-engine": "sh scripts/sync-engine.sh"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "pg": "^8.13.0"
+  }
+}
