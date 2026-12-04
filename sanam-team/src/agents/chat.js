@@ -14,6 +14,7 @@ export const CHAT_AGENTS = {
   aftersales: { role: "ما بعد البيع", files: ["aftersales"] },
   finance: { role: "المالية", files: ["finance"] },
   it: { role: "مهندس IT، كل الأنظمة التقنية والحسابات", files: ["it"] },
+  coach: { role: "المدرّب، مسؤول عن تصحيح وتطوير موظفي سنام (مهاراتهم ومعرفتهم وطريقة شغلهم)", files: ["coach"] },
 };
 
 const ERRORS = new Set(["post_failed", "publish_failed", "agent_error", "advance_failed", "event_failed"]);
@@ -85,6 +86,10 @@ export function makeChat({ store, log, client, team, cfg = {} }) {
         run: async () => systemCheck(store, cfg),
       });
     }
+    if (agent === "coach" && team.coach) {
+      // قراءة الملفات والأخطاء، واقتراح تعديل بيروح لعبد الرحمن. ولا إشي بيتطبّق من المحادثة.
+      tools.push(...team.coach.tools());
+    }
     const system = systemFor(who.role, [...who.files, "sanam-profile"], `إنت هلأ بتحكي مع عبد الرحمن، صاحب سنام، من لوحة الفريق.
 - رد بلهجة أردنية محترمة، قصير وواضح، بدون مصطلحات تقنية. هو مش تقني.
 - إذا طلب منك إشي بتقدر تعمله بأدواتك، اعمله واحكيله شو صار. إذا ما بتقدر، احكيله بصراحة، وقلّه وين بلاقيه باللوحة أو مين الموظف المسؤول.
@@ -94,7 +99,7 @@ export function makeChat({ store, log, client, team, cfg = {} }) {
 <حالة_الشغل_هلأ>
 ${await snapshot(store)}
 </حالة_الشغل_هلأ>`);
-    const res = await runAgent({ agent: `chat:${agent}`, system, messages: history, tools, effort: "low", maxTurns: 4, client });
+    const res = await runAgent({ agent: `chat:${agent}`, system, messages: history, tools, effort: agent === "coach" ? "medium" : "low", maxTurns: agent === "coach" ? 8 : 4, client });
     await log(agent, "owner_chat", { ok: !!res.text }, res.usage);
     if (!res.text) throw new Error("الموظف ما رد. جرّب مرة ثانية.");
     return res.text;
