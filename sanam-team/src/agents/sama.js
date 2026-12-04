@@ -103,6 +103,38 @@ export function makeSama({ store, meta, log, client }) {
     return due.length;
   }
 
+  // بوست فوري بطلب عبد الرحمن، برا البرنامج. بينحفظ «بانتظار موافقتك» وما بينشر إلا بزر «انشر هلأ».
+  async function draftNow(topic = "") {
+    topic = String(topic || "").trim().slice(0, 300);
+    const recent = [
+      ...(await meta.recentPosts(8)),
+      ...(await store.find("posts", {}, { desc: true, limit: 8 })).map((p) => p.data.text),
+    ].filter(Boolean);
+    const pillar = topic ? { id: "instant", title: "طلب عبد الرحمن", brief: topic } : PILLARS[Math.floor(Math.random() * PILLARS.length)];
+    let feedback = "";
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const r = await askJSON({
+        client,
+        system: systemFor("سما، موظفة التسويق على فيسبوك", ["sama", "sanam-profile", "sanam-brand"],
+          `آخر سطر بالبوست: دعوة تواصل فيها واتساب ${SANAM.whatsapp} أو رابط العرض ${SANAM.quoteLink}، وبعدها هاشتاغات #سنام #طاقة_شمسية #الأردن.`),
+        user: `بوست فوري طلبه عبد الرحمن هلأ.\nالموضوع: ${pillar.title}\n${pillar.brief}\n\nآخر بوستات (لا تكرريها):\n${recent.slice(0, 10).map((t, k) => `(${k + 1}) ${t}`).join("\n\n") || "ما في"}${feedback ? `\n\nالمحاولة السابقة انرفضت: ${feedback}` : ""}`,
+        schema: POST_SCHEMA,
+        effort: "medium",
+      });
+      await log("sama", "draft_post", { pillar: pillar.id, attempt, instant: true }, r.usage);
+      if (!r.data) { feedback = "ما رجع نص"; continue; }
+      const bad = [...check(r.data.text, "post"), ...check(r.data.image_idea, "public").filter((x) => !x.includes("طويل"))];
+      if (bad.length) { feedback = bad.join("، "); continue; }
+      const row = await store.insert("posts", {
+        kind: "instant", status: "pending", due_at: new Date().toISOString(),
+        data: { ...r.data, pillar: topic ? `بوست فوري: ${topic.slice(0, 60)}` : `بوست فوري: ${pillar.title}`, instant: true },
+      });
+      return { ok: true, id: row.id, text: r.data.text };
+    }
+    await log("sama", "post_failed", { pillar: pillar.id, feedback, instant: true });
+    return { ok: false, error: `سما ما قدرت تكتب بوست سليم: ${feedback}` };
+  }
+
   // نشر فوري لبوست واحد بطلب عبد الرحمن من اللوحة (زر «انشر هلأ»)
   async function publishNow(id) {
     const p = await store.get("posts", id);
@@ -115,5 +147,5 @@ export function makeSama({ store, meta, log, client }) {
     return { ok: r.ok, fb_id: r.id, error: r.error, dry: !!r.dry };
   }
 
-  return { planWeek, publishDue, publishNow };
+  return { planWeek, publishDue, publishNow, draftNow };
 }

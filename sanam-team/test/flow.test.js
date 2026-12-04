@@ -304,3 +304,17 @@ test("النشر المجدول: بوست واحد بالمسا حتى لو في
   await team.sama.publishDue("2026-12-05T19:00:00.000Z");
   assert.equal(pubs(), 2);
 });
+
+test("بوست فوري من سما: بينكتب «بانتظار موافقتك» وما بينشر لحاله", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([{ match: sysHas("سما"), reply: () => json({ text: TXT, image_idea: "ألواح على سطح بيوم غايم" }) }]);
+  const team = makeTeam({ store, meta, client });
+  const r = await team.sama.draftNow("الشمسي بالشتا");
+  assert.equal(r.ok, true);
+  const p = await store.get("posts", r.id);
+  assert.equal(p.status, "pending");
+  await team.sama.publishDue(new Date(Date.now() + 864e5).toISOString());
+  assert.equal(meta.calls.filter((c) => c.name === "publishPost").length, 0);
+  assert.equal((await team.sama.publishNow(r.id)).ok, true);
+});

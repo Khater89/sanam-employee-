@@ -119,6 +119,11 @@ export function makeServer({ team, store, cfg = config, client }) {
           if (!history.length) return send(res, 400, { error: "اكتب رسالتك" });
           return send(res, 200, { text: await chat(body.agent, history) });
         }
+        if (path === "/api/sama/instant" && req.method === "POST") {
+          if (!cfg.claudeReady) return send(res, 503, { error: "سما لسا مش موصولة بـ Claude." });
+          const r = await team.sama.draftNow(body.topic);
+          return send(res, r.ok ? 200 : 422, r.ok ? r : { error: r.error });
+        }
         if (path === "/api/sama/plan" && req.method === "POST") return send(res, 200, { ids: await team.sama.planWeek() });
         if (path === "/api/report" && req.method === "POST") return send(res, 200, { text: await team.dailyReport() });
       }

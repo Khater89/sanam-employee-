@@ -398,6 +398,10 @@ dialog.help::backdrop{background:rgba(9,22,11,.5)}
 
     <section aria-labelledby="hPosts">
       <h2 id="hPosts">بوستات سما</h2>
+      <div class="panel" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+        <input class="field" id="instantTopic" style="flex:1;min-width:200px" placeholder="موضوع البوست (اختياري)، مثلاً: الشمسي للمزارع بالشتا" autocomplete="off">
+        <button class="btn go" id="instantBtn" type="button">اطلب من سما بوست هلأ</button>
+      </div>
       <div class="panel posts" id="posts"></div>
     </section>
 
@@ -855,7 +859,8 @@ function renderTeam(){
 const PSTAT = {pending: "بانتظار موافقتك", approved: "مجدول", published: "انتشر", failed: "ما انتشر", rejected: "مرفوض"};
 function renderPosts(){
   const box = $("#posts"); box.replaceChildren();
-  const list = S.posts.slice().sort((x, y) => x.due_at < y.due_at ? 1 : -1).slice(0, 8);
+  // البوست الفوري اللي بستنى موافقتك بيطلع أول وحدة
+  const list = S.posts.slice().sort((x, y) => (y.data.instant && y.status === "pending") - (x.data.instant && x.status === "pending") || (x.due_at < y.due_at ? 1 : -1)).slice(0, 10);
   if (!list.length) { box.append(el("div", {class: "empty-note", text: "ما في بوستات. اكبس «اكتب بوستات الأسبوع» فوق وسما بتجهّز 3 بوستات لموافقتك."})); return; }
   for (const p of list) {
     const row = el("div", {class: "prow"},
@@ -942,6 +947,13 @@ $("#loginForm").addEventListener("submit", async (e) => {
   try { localStorage.setItem("sanam_admin", TOKEN); } catch (e) {}
   try { await load(); } catch (err) { showLogin(err instanceof AuthError ? "كلمة السر مش صحيحة." : err.message); }
 });
+$("#instantBtn").onclick = async () => {
+  const b = $("#instantBtn"), t = $("#instantTopic");
+  const old = b.textContent; b.textContent = "سما عم تكتب…";
+  await act(b, "/api/sama/instant", {topic: t.value}, "سما كتبت البوست. راجعه تحت واكبس «انشر هلأ على فيسبوك» إذا عجبك.");
+  b.textContent = old; t.value = "";
+  $("#hPosts").scrollIntoView({behavior: "smooth"});
+};
 $("#planBtn").onclick = () => act($("#planBtn"), "/api/sama/plan", {}, "سما كتبت البوستات، تلاقيهم بـ«بدها قرارك»");
 $("#repBtn").onclick = () => act($("#repBtn"), "/api/report", {}, "طلع التقرير");
 $("#q").addEventListener("input", (e) => { QUERY = e.target.value.trim(); renderLeads(); });
