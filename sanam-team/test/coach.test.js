@@ -126,3 +126,29 @@ test("تعديل عبد الرحمن على بوست سما بينحفظ كمل�
     srv.close();
   }
 });
+
+test("المدرّب: موافقتين بنفس اللحظة على نفس الملف، التعديلين بيضلّوا", async () => {
+  const store = memoryStore();
+  const team = makeTeam({ store, meta: fakeMeta(), client: fakeClaude([]) });
+  const lines = baseKb("pricing").split("\n").filter((l) => l.trim().length > 20 && baseKb("pricing").split(l).length === 2);
+  const a = await team.coach.proposeEdit({ file: "pricing", old_text: lines[0], new_text: `${lines[0]} [أ]`, reason: "r" });
+  const b = await team.coach.proposeEdit({ file: "pricing", old_text: lines[lines.length - 1], new_text: `${lines[lines.length - 1]} [ب]`, reason: "r" });
+  const [ra, rb, rDup] = await Promise.allSettled([team.decide(a.approval_id, true, {}), team.decide(b.approval_id, true, {}), team.decide(a.approval_id, true, {})]);
+  assert.equal(ra.status, "fulfilled");
+  assert.equal(rb.status, "fulfilled");
+  assert.equal(rDup.status, "rejected");
+  assert.ok(kb("pricing").includes("[أ]") && kb("pricing").includes("[ب]"));
+  assert.equal((await store.find("kb", { ref: "pricing", status: "active" })).length, 1);
+});
+
+test("المدرّب: الملاحظات بتنقرا حتى لو التاريخ Date (Postgres)", async () => {
+  const store = memoryStore();
+  const team = makeTeam({ store, meta: fakeMeta(), client: fakeClaude([]) });
+  const orig = store.find.bind(store);
+  store.find = async (...args) => (await orig(...args)).map((r) => ({ ...r, updated_at: new Date(r.updated_at), created_at: new Date(r.created_at) }));
+  await store.insert("posts", { status: "approved", data: { text: "بعد", original_text: "قبل" } });
+  await store.insert("approvals", { kind: "post_batch", status: "rejected", data: { owner_note: "أقصر" } });
+  const fb = await team.coach.feedback(7);
+  assert.equal(fb.owner_edits.length, 1);
+  assert.equal(fb.owner_notes.length, 1);
+});

@@ -124,9 +124,7 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
     if (!ap || ap.status !== "pending") throw new Error("الموافقة مش موجودة أو انحسمت");
     // تعديل ملف تدريب من المدرّب: بنطبّقه أول، وإذا ما زبط الموافقة بتضل معلّقة
     if (ap.kind === "kb_edit" && approve) {
-      const r = await coach.applyEdit(ap, ownerText);
-      await store.update("approvals", ap.id, { status: "done", data: { decided_at: new Date().toISOString(), owner_note: ownerNote, kb_id: r.kb_id, owner_changed: !!(ownerText && ownerText !== ap.data.new_text) } });
-      return r;
+      return coach.applyEdit(ap, ownerText, ownerNote);
     }
     await store.update("approvals", ap.id, { status: approve ? "approved" : "rejected", data: { decided_at: new Date().toISOString(), owner_note: ownerNote } });
 

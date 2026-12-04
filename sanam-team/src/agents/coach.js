@@ -23,11 +23,25 @@ const ERRORS = new Set(["post_failed", "publish_failed", "agent_error", "advance
 const AGENT_OF = { post_batch: "sama", quote: "pricing", kb_edit: "coach" };
 
 const count = (hay, needle) => (needle ? hay.split(needle).length - 1 : 0);
+// Postgres بيرجّع Date والذاكرة بترجّع نص: بنقارن بالأرقام
+const ms = (t) => (t ? new Date(t).getTime() : NaN);
+
+// قفل لكل ملف: موافقتين بنفس اللحظة على نفس الملف ما بيمسحوا بعض
+const locks = new Map();
+function withLock(key, fn) {
+  const prev = locks.get(key) || Promise.resolve();
+  const run = prev.catch(() => {}).then(fn);
+  const tail = run.catch(() => {});
+  locks.set(key, tail);
+  tail.then(() => { if (locks.get(key) === tail) locks.delete(key); });
+  return run;
+}
 
 export function makeCoach({ store, log, client }) {
   // ملاحظات عبد الرحمن والأخطاء آخر كم يوم
   async function feedback(days = 7) {
-    const since = new Date(Date.now() - Math.min(Math.max(Number(days) || 7, 1), 30) * 864e5).toISOString();
+    const sinceMs = Date.now() - Math.min(Math.max(Number(days) || 7, 1), 30) * 864e5;
+    const since = new Date(sinceMs).toISOString();
     const [logs, decided, posts] = await Promise.all([
       store.find("log", {}, { since }),
       store.find("approvals", { status: ["approved", "rejected", "done"] }, { desc: true, limit: 80 }),
@@ -39,10 +53,10 @@ export function makeCoach({ store, log, client }) {
       text: l.data?.text ? String(l.data.text).slice(0, 400) : undefined,
     }));
     const owner_notes = decided
-      .filter((a) => a.data?.owner_note && (a.data.decided_at || a.updated_at) >= since)
+      .filter((a) => a.data?.owner_note && ms(a.data.decided_at || a.updated_at) >= sinceMs)
       .map((a) => ({ employee: AGENT_OF[a.kind] || a.kind, decision: a.status === "rejected" ? "رفض" : "وافق", note: a.data.owner_note, at: a.data.decided_at }));
     const owner_edits = posts
-      .filter((p) => p.data?.original_text && p.data.original_text !== p.data.text && p.updated_at >= since)
+      .filter((p) => p.data?.original_text && p.data.original_text !== p.data.text && ms(p.updated_at) >= sinceMs)
       .map((p) => ({ employee: "sama", what: "عبد الرحمن عدّل نص البوست قبل النشر", before: p.data.original_text.slice(0, 600), after: String(p.data.text).slice(0, 600) }));
     const by_employee = {};
     for (const e of errors) by_employee[e.employee] = (by_employee[e.employee] || 0) + 1;
@@ -83,7 +97,13 @@ export function makeCoach({ store, log, client }) {
   }
 
   // بعد موافقة عبد الرحمن (من orchestrator.decide)
-  async function applyEdit(ap, finalNew) {
+  function applyEdit(ap, finalNew, ownerNote = "") {
+    return withLock(`kb:${ap.data.file}`, () => applyLocked(ap, finalNew, ownerNote));
+  }
+  async function applyLocked(apIn, finalNew, ownerNote) {
+    // نقرأ الموافقة من جديد جوّا القفل: إذا انحسمت بطلب ثاني، ما منطبّقها مرتين
+    const ap = await store.get("approvals", apIn.id);
+    if (!ap || ap.status !== "pending") throw new Error("الموافقة مش موجودة أو انحسمت");
     const { file, old_text } = ap.data;
     const new_text = typeof finalNew === "string" && finalNew.trim() ? finalNew : ap.data.new_text;
     const current = kb(file);
@@ -96,6 +116,7 @@ export function makeCoach({ store, log, client }) {
     for (const r of await store.find("kb", { ref: file, status: "active" })) await store.update("kb", r.id, { status: "replaced" });
     const row = await store.insert("kb", { kind: "edit", status: "active", ref: file, data: { text, prev_text: current, old_text, new_text, reason: ap.data.reason, approval_id: ap.id } });
     setOverride(file, text, { id: row.id, at: row.created_at });
+    await store.update("approvals", ap.id, { status: "done", data: { decided_at: new Date().toISOString(), owner_note: ownerNote, kb_id: row.id, owner_changed: new_text !== ap.data.new_text } });
     await log("coach", "kb_edit_applied", { approval_id: ap.id, file, kb_id: row.id });
     return { ok: true, file, kb_id: row.id };
   }
