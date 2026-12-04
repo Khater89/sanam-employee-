@@ -81,8 +81,15 @@ export function makeSama({ store, meta, log, client }) {
     return ids;
   }
 
+  // بوست مجدول واحد باليوم بس (قرار عبد الرحمن 2026-12-04). الزيادة بتتأجل لأول مسا فاضي الساعة 8.
   async function publishDue(now = new Date().toISOString()) {
-    const due = await store.find("posts", { status: "approved" }, { dueBefore: now, limit: 3 });
+    const t = ammanNow(new Date(now));
+    const recent = await store.find("posts", { status: "published" }, { desc: true, limit: 30 });
+    const tonight = (iso) => { const a = ammanNow(new Date(iso)); return a.date === t.date && a.hour >= 20; };
+    if (recent.some((p) => p.data.published_at && tonight(p.data.published_at))) return 0;
+    const all = (await store.find("posts", { status: "approved" }, { dueBefore: now, limit: 50 })).sort((a, b) => (a.due_at < b.due_at ? -1 : 1));
+    // بوست فاته موعده بيوم سابق: بيستنى لحد الساعة 8 مسا
+    const due = all.filter((p) => ammanNow(new Date(p.due_at)).date === t.date || t.hour >= 20).slice(0, 1);
     for (const p of due) {
       const bad = check(p.data.text, "post"); // فحص أخير قبل النشر
       if (bad.length) {
@@ -90,7 +97,7 @@ export function makeSama({ store, meta, log, client }) {
         continue;
       }
       const r = await meta.publishPost(p.data.text, p.data.image_url);
-      await store.update("posts", p.id, { status: r.ok ? "published" : "failed", data: { fb_id: r.id, error: r.error, published_at: new Date().toISOString() } });
+      await store.update("posts", p.id, { status: r.ok ? "published" : "failed", data: { fb_id: r.id, error: r.error, published_at: now } });
       await log("sama", r.ok ? "published" : "publish_failed", { post_id: p.id, fb_id: r.id, error: r.error });
     }
     return due.length;
@@ -103,7 +110,7 @@ export function makeSama({ store, meta, log, client }) {
     const bad = check(p.data.text, "post");
     if (bad.length) return { ok: false, error: bad.join("، ") };
     const r = await meta.publishPost(p.data.text, p.data.image_url);
-    await store.update("posts", p.id, { status: r.ok ? "published" : "failed", due_at: new Date().toISOString(), data: { fb_id: r.id, error: r.error, published_at: new Date().toISOString() } });
+    await store.update("posts", p.id, { status: r.ok ? "published" : "failed", due_at: new Date().toISOString(), data: { fb_id: r.id, error: r.error, published_at: new Date().toISOString(), now: true } });
     await log("sama", r.ok ? "published" : "publish_failed", { post_id: p.id, fb_id: r.id, error: r.error, now: true });
     return { ok: r.ok, fb_id: r.id, error: r.error, dry: !!r.dry };
   }

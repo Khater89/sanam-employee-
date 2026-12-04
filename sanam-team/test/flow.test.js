@@ -286,3 +286,21 @@ test("زر «انشر هلأ»: بوست مجدول بينشر فوراً ومر
   assert.equal(again.ok, false);
   assert.equal(meta.calls.filter((c) => c.name === "publishPost").length, 1);
 });
+
+test("النشر المجدول: بوست واحد بالمسا حتى لو في أكثر بنفس الموعد", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const team = makeTeam({ store, meta, client: fakeClaude([]) });
+  const slot = "2026-12-04T17:00:00.000Z"; // 8 مساءً بعمّان
+  for (let i = 0; i < 3; i++) await store.insert("posts", { kind: "x", status: "approved", due_at: slot, data: { text: TXT } });
+  const pubs = () => meta.calls.filter((c) => c.name === "publishPost").length;
+  await team.sama.publishDue("2026-12-04T17:05:00.000Z");
+  await team.sama.publishDue("2026-12-04T18:00:00.000Z");
+  assert.equal(pubs(), 1);
+  // اليوم التالي الصبح: لسا بيستنى المسا
+  await team.sama.publishDue("2026-12-05T06:00:00.000Z");
+  assert.equal(pubs(), 1);
+  await team.sama.publishDue("2026-12-05T17:01:00.000Z");
+  await team.sama.publishDue("2026-12-05T19:00:00.000Z");
+  assert.equal(pubs(), 2);
+});
