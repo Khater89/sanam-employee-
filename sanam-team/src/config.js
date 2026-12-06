@@ -23,6 +23,10 @@ export const config = {
   samaAutoPublish: env.SAMA_AUTO_PUBLISH === "true", // افتراضياً: كل بوست بدو موافقة عبد الرحمن
   nourEnabled: env.NOUR_ENABLED !== "false",
 
+  // أداة سنام للتصميم: المهندس بيشتغل عليها من خلال المساعد الذكي (نفس المفتاح على خدمة sanam-pv)
+  engineerToken: env.ENGINEER_TOKEN || "",
+  designToolUrl: env.DESIGN_TOOL_URL || "",
+
   // الرابط العام للخدمة (فيسبوك بيسحب صور البوستات منه)
   publicUrl: env.PUBLIC_URL || (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : ""),
 };

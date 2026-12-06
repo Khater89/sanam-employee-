@@ -3,6 +3,7 @@
 import { runAgent } from "../claude.js";
 import { systemFor } from "../knowledge.js";
 import { STAGES } from "../lead.js";
+import { makeDesignTool } from "../design-tool.js";
 
 export const CHAT_AGENTS = {
   manager: { role: "المدير", files: ["manager", "lead-card"] },
@@ -86,11 +87,17 @@ export function makeChat({ store, log, client, team, cfg = {} }) {
         run: async () => systemCheck(store, cfg),
       });
     }
+    if (agent === "engineer") {
+      // المهندس بيشتغل على أداة سنام للتصميم من خلال مساعدها الذكي (المشروع المفتوح بمتصفح عبد الرحمن)
+      tools.push(...(team.designTool || makeDesignTool({ token: cfg.engineerToken, url: cfg.designToolUrl || undefined })).tools());
+    }
     if (agent === "coach" && team.coach) {
       // قراءة الملفات والأخطاء، واقتراح تعديل بيروح لعبد الرحمن. ولا إشي بيتطبّق من المحادثة.
       tools.push(...team.coach.tools());
     }
-    const system = systemFor(who.role, [...who.files, "sanam-profile"], `إنت هلأ بتحكي مع عبد الرحمن، صاحب سنام، من لوحة الفريق.
+    const toolNote = agent === "engineer" ? `
+- أداة سنام للتصميم: إذا طلب تصميم أو تعديل أو فحص على الأداة، افحص أول بـ design_tool_status. إذا مش مربوطة، قلّه بالضبط: «افتح أداة التصميم، اضغط 🤖 المساعد، واضغط 🔗 ربط المهندس». إذا مربوطة، اشتغل بـ ask_design_assistant واحكيله شو طلع (kWp، الألواح والانفيرتر، البطاريات، الإنتاج السنوي، وشو ناقص).` : "";
+    const system = systemFor(who.role, [...who.files, "sanam-profile"], `إنت هلأ بتحكي مع عبد الرحمن، صاحب سنام، من لوحة الفريق.${toolNote}
 - رد بلهجة أردنية محترمة، قصير وواضح، بدون مصطلحات تقنية. هو مش تقني.
 - إذا طلب منك إشي بتقدر تعمله بأدواتك، اعمله واحكيله شو صار. إذا ما بتقدر، احكيله بصراحة، وقلّه وين بلاقيه باللوحة أو مين الموظف المسؤول.
 - ما تخترع أرقام أو أسعار. ما تأكد سعر نهائي أو موعد تركيب.
@@ -99,7 +106,7 @@ export function makeChat({ store, log, client, team, cfg = {} }) {
 <حالة_الشغل_هلأ>
 ${await snapshot(store)}
 </حالة_الشغل_هلأ>`);
-    const res = await runAgent({ agent: `chat:${agent}`, system, messages: history, tools, effort: agent === "coach" ? "medium" : "low", maxTurns: agent === "coach" ? 8 : 4, client });
+    const res = await runAgent({ agent: `chat:${agent}`, system, messages: history, tools, effort: agent === "coach" || agent === "engineer" ? "medium" : "low", maxTurns: agent === "coach" || agent === "engineer" ? 8 : 4, client });
     await log(agent, "owner_chat", { ok: !!res.text }, res.usage);
     if (!res.text) throw new Error("الموظف ما رد. جرّب مرة ثانية.");
     return res.text;
