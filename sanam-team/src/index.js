@@ -15,5 +15,7 @@ const edits = await loadOverrides(store);
 if (edits) console.log(`[sanam-team] ${edits} تعديل تدريب معتمد من المدرّب`);
 const meta = makeMeta();
 const team = makeTeam({ store, meta });
-makeServer({ team, store }).listen(config.port, () => console.log(`[sanam-team] شغّال على ${config.port}${config.dryRun ? " (dry-run)" : ""}`));
+const server = makeServer({ team, store });
+server.requestTimeout = 15 * 60 * 1000; // المهندس ممكن يستنى أداة التصميم كم دقيقة (تصميم كامل + محاكاة)
+server.listen(config.port, () => console.log(`[sanam-team] شغّال على ${config.port}${config.dryRun ? " (dry-run)" : ""}`));
 startScheduler(team, store);
