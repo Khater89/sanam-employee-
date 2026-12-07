@@ -31,6 +31,22 @@ export function beforeNoPriceDate(today) {
   return today < SANAM.noPriceUntil;
 }
 
+// أرقام الدينار بالجمل اللي بتحكي عن سعر (مش عن الفاتورة)
+export function priceNumbers(text) {
+  const out = [];
+  // أرقام عربية-هندية ← لاتيني، والفاصلة العربية للآلاف
+  const norm = text.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/٬/g, ",").replace(/٫/g, ".");
+  for (const s of sentences(norm)) {
+    if (/فاتور/.test(s) || !(MONEY.test(s) || PRICE_WORDS.test(s))) continue;
+    for (const m of s.matchAll(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(ألف|آلاف|الف)?/g)) {
+      let n = Number(m[1].replace(/,/g, ""));
+      if (m[2]) n *= 1000;
+      if (n >= 100) out.push(n); // الأرقام الصغيرة (كيلو، نسبة) مش أسعار
+    }
+  }
+  return out;
+}
+
 /**
  * @param {string} text
  * @param {"post"|"public"|"private"|"quote"} where
@@ -66,7 +82,11 @@ export function check(text, where, ctx = {}) {
     if (/ملاحظة\s*(لك|إلك|الك|داخلية)|الرد\s*للزبون|البطاقة|بطاقة\s*الزبون|^\s*-{3,}\s*$/m.test(text)) problems.push("ملاحظة داخلية وصلت للزبون");
   }
   if (where === "private") {
-    if (beforeNoPriceDate(ctx.today || "0000") && hasPrice(text)) problems.push(`سعر أو مدى أسعار بالمسنجر قبل ${SANAM.noPriceUntil}`);
+    // قرار عبد الرحمن 7 كانون الأول 2026: الأسعار التقريبية مسموحة، بس من تقدير المهندس.
+    // نور ما بتكتب رقم سعر إلا إذا هو نفسه من التقدير اللي وصل الزبون.
+    const allowed = new Set((ctx.allowedPrices || []).map(Number));
+    const bad = priceNumbers(text).filter((n) => !allowed.has(n));
+    if (bad.length) problems.push(`سعر مش من تقدير المهندس (${bad.join("، ")})`);
     if (words > 160) problems.push("الرسالة طويلة");
   }
   return problems;

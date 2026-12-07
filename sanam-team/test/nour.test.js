@@ -144,3 +144,63 @@ test("المهندس ما رد: السؤال بيوصل لصاحب الشركة 
   assert.equal(lead.status, "needs_owner");
   assert.match(lead.data.flag, /سطح مشترك/);
 });
+
+test("وسام: نور بتعيد أرقام المهندس بدون ما تنرفض، وإذا علقت المهندس بيجاوب الزبون فعلاً", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1, reply: () => toolUse(["ask_engineer_estimate", { bill_jd: 50, property: "home" }]) },
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 3, reply: () => text("هاي خيارات المهندس. اشتراكك سنغل فيز ولا 3 فاز؟") },
+    // الرسالة الثانية: نور بتعيد سعر السنغل من التقدير (مسموح)
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 3 && p.messages[2].content.includes("سنجل"), reply: () => text("تمام 👍 خيار السنغل فيز (5.4 كيلو) تقريباً 1,950 – 3,050 دينار، وهو الأنسب إلك.") },
+  ]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "message", ref: "W1", data: { psid: "W1", mid: "w1", text: "الفاتورة 50 دينار" } }]);
+  await team.processEvents();
+  await team.ingest([{ kind: "message", ref: "W1", data: { psid: "W1", mid: "w2", text: "نعم كامل وسنجل فيز" } }]);
+  await team.processEvents();
+  const msgs = meta.calls.filter((c) => c.name === "sendMessage").map((c) => c.args[1]);
+  assert.match(msgs[1], /1,950 – 3,050 دينار/);
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.notEqual(lead.status, "needs_owner");
+});
+
+test("نور علقت مرتين (سعر من عندها): المهندس بيجاوب ورده بيوصل الزبون بدل «بتأكدلك»", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1, reply: () => text("النظام بكلف تقريباً 2500 دينار.") },
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 3, reply: () => text("النظام بكلف حوالي 2700 دينار.") },
+    { match: sysHas("وضع الجواب على أسئلة الزبائن"), reply: () => text("لشحن سيارتين مع البيت بنحتاج فاتورتك الشهرية بالدينار عشان نحسب الحجم، وغالباً بيلزم نظام 5 لـ 10 كيلو.") },
+  ]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "message", ref: "W2", data: { psid: "W2", mid: "x1", text: "كم سعر نظام يغطي سيارتين كهربا مع البيت؟" } }]);
+  await team.processEvents();
+  const sent = meta.calls.find((c) => c.name === "sendMessage").args[1];
+  assert.match(sent, /شحن سيارتين/);
+  assert.doesNotMatch(sent, /بتأكدلك/);
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.notEqual(lead.status, "needs_owner");
+  const engCall = client.calls.find((p) => p.system[0].text.includes("وضع الجواب على أسئلة الزبائن"));
+  assert.match(engCall.messages[0].content, /سيارتين/);
+});
+
+test("التسعير: البحث بدون user_location (الأردن مش مدعوم)", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/agents/pricing.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /country:\s*"JO"/);
+});
+
+test("المهندس وقع بخطأ وقت الإنقاذ: الزبون بياخد رد والبطاقة بتوصل لصاحب الشركة", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1, reply: () => text("النظام بكلف تقريباً 2500 دينار.") },
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 3, reply: () => text("النظام بكلف حوالي 2700 دينار.") },
+  ]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "message", ref: "W3", data: { psid: "W3", mid: "z1", text: "بكم النظام؟" } }]);
+  await team.processEvents();
+  assert.match(meta.calls.find((c) => c.name === "sendMessage").args[1], /بتأكدلك/);
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.equal(lead.status, "needs_owner");
+});

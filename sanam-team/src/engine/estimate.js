@@ -3,7 +3,8 @@
 // كله من محرّك أداة سنام (jo-rules.js + price.js)، بدون Claude، فالأرقام ثابتة وما بتتخترع.
 import { kwhFromBill, sectorFor, sizeGrid, sizeOffgrid, toolPrice } from "./design.js";
 
-const KWH_PER_KW_MONTH = 150; // قاعدة الهيئة
+// إنتاج سنوي تقريبي لكل kWp بالأردن (متحفظ، أقل من PVGIS لعمّان ≈ 1,750). نفس أساس "تغطية الاستهلاك" ببطاقة المهندس.
+const KWH_PER_KWP_YEAR = 1650;
 const round = (x, step = 50) => Math.round(x / step) * step;
 const jd = (x) => round(x).toLocaleString("en-US");
 
@@ -30,7 +31,7 @@ export function estimateFromBill(a) {
     for (const phase of phases) {
       const g = sizeGrid({ monthlyKWh: kwh, sector, phase });
       if (!(g.kWp > 0) || !(g.kWac > 0)) continue; // الفاتورة صغيرة وما في انفيرتر قياسي بيناسب
-      const coverage = Math.min(100, Math.round((g.kwAllowed * KWH_PER_KW_MONTH * 100) / kwh));
+      const coverage = Math.min(100, Math.round((g.kWp * KWH_PER_KWP_YEAR * 100) / (kwh * 12)));
       options.push(priced({ key: `grid_${phase}`, stype: "grid", phase, kWp: g.kWp, kWac: g.kWac, coverage }, sector));
     }
   }
@@ -46,9 +47,10 @@ export function estimateFromBill(a) {
     options.unshift(priced({ key: "hybrid", stype: "hybrid", phase: "3ph", kWp: hyb.kWp, kWac: hyb.kWac, batKWh: hyb.batKWh, coverage: null }, sector));
   }
 
-  // الأنسب لفاتورتك: أصغر نظام مربوط بيغطي الفاتورة تقريباً كلها، وإلا الأكبر المسموح
+  // الأنسب لفاتورتك: نفس اشتراك الزبون إذا بيغطي، وإلا أصغر نظام مربوط بيغطي، وإلا الأكبر المسموح
   const grids = options.filter((o) => o.stype === "grid");
-  const best = grids.find((o) => o.coverage >= 95) || grids[grids.length - 1] || options[0];
+  const own = grids.find((o) => o.phase === a.phase && o.coverage >= 90);
+  const best = own || grids.find((o) => o.coverage >= 95) || grids[grids.length - 1] || options[0];
   return { bill_jd: bill, kwh_month: kwh, sector, options, best: best?.key || null, src: "محرّك أسعار أداة سنام (تشرين الثاني 2026)" };
 }
 
@@ -64,7 +66,7 @@ export function formatEstimate(e) {
   const lines = [`تقدير المهندس حسب فاتورتك (${e.bill_jd} دينار بالشهر، يعني تقريباً ${e.kwh_month.toLocaleString("en-US")} ك.و.س):`];
   for (const o of e.options) {
     const size = `${o.kWp} كيلو واط${o.batKWh ? ` مع بطاريات حوالي ${o.batKWh >= 1 ? Math.round(o.batKWh) : o.batKWh.toFixed(1)} ك.و.س` : ""}`;
-    const cover = o.stype === "grid" && o.coverage < 95 ? ` (بيغطي حوالي ${o.coverage}% من استهلاكك، حسب حد الهيئة)` : "";
+    const cover = o.stype === "grid" && o.coverage < 95 ? ` (بيغطي حوالي ${o.coverage}% من استهلاكك، بسبب حد الهيئة للاشتراك)` : "";
     const star = o.key === e.best ? " ⭐ الأنسب لفاتورتك" : "";
     lines.push(`• ${LABEL[o.key]}: نظام ${size}${cover}، تقريباً ${jd(o.low)} – ${jd(o.high)} دينار${star}`);
   }
