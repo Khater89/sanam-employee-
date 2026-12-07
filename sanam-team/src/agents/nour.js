@@ -60,11 +60,14 @@ export function cleanReply(text) {
 // بعد أول رسالة: التعريف ما بيتكرر
 export function dropIntro(text) {
   const lines = text.split("\n");
-  if (lines.length > 1 && INTRO.test(lines[0])) {
-    const rest = lines[0].replace(/^[^.!؟?]*?(معك\s*نور|أنا\s*نور)[^.!؟?\n]*[.!؟?]?\s*/, "").trim();
-    lines[0] = rest;
+  if (INTRO.test(lines[0])) {
+    // بنشيل الجملة اللي فيها التعريف بس، وبنخلّي الجواب اللي بعدها
+    const parts = lines[0].split(/(?<=[.!؟?])\s+/);
+    const kept = parts.filter((p) => !INTRO.test(p));
+    lines[0] = kept.join(" ").trim();
   }
-  return lines.filter((l, i) => i > 0 || l.trim()).join("\n").trim();
+  const out = lines.filter((l, i) => i > 0 || l.trim()).join("\n").trim();
+  return out || text;
 }
 
 export function makeNour({ store, meta, log, client, today = () => ammanNow().date }) {
@@ -244,6 +247,7 @@ ${VOICE}`);
       bad = check(reply, "private", { today: today() });
       if (bad.length) {
         reply = FALLBACK;
+        done = null; // ما جاوبنا فعلاً، فما بنكتب "تمت الإجابة" تحت التعليق
         escalate ||= `رد نور انرفض مرتين: ${bad.join("، ")}`;
       }
     }
@@ -267,7 +271,7 @@ ${VOICE}`);
       lead.whatsapp_handoff = new Date().toISOString();
     }
     // الزبون جاي من تعليق وخلصنا معه: رد عام تحت تعليقه إنه انجاوب على الخاص (مرة وحدة)
-    if (sent.ok && (handoff || done) && lead.comment_id && !lead.public_done) {
+    if (sent.ok && !escalate && (handoff || done) && lead.comment_id && !lead.public_done) {
       const pd = await meta.replyToComment(lead.comment_id, PUBLIC_DONE);
       if (pd.ok) lead.public_done = new Date().toISOString();
       note(lead, "nour", `رد عام: انجاوب على الخاص (${pd.ok ? "تم" : pd.error}) ${done || ""}`.trim());
