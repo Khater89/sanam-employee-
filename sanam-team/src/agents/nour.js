@@ -208,7 +208,11 @@ ${VOICE}`),
         run: async ({ question }) => {
           const r = await engineer.answerQuestion({ question, a: lead.a, leadId: row.id });
           asked.push(question);
-          if (!r.answer) return { ok: false, say: "المهندس ما رد هلأ. قولي للزبون إنك بتتأكدي من المهندس وبترجعيله." };
+          if (!r.answer) {
+            // ما في جواب: السؤال ما بيضيع، بيوصل لعبد الرحمن بلوحة التحكم
+            escalate ||= `المهندس ما قدر يجاوب سؤال الزبون: ${question.slice(0, 200)}`;
+            return { ok: false, say: "المهندس ما رد هلأ. قولي للزبون إنك بتتأكدي من المهندس وبترجعيله." };
+          }
           if (r.out_of_scope) return { ok: true, engineer_answer: r.answer, say: "هاد خارج اختصاص المهندس: إذا شكوى استعملي escalate_to_owner." };
           return { ok: true, engineer_answer: r.answer, say: "جاوبي الزبون من هاد الجواب بكلامك (بدون أسعار وبدون أسماء)، وبعدين سؤال واحد إذا لازم." };
         },
