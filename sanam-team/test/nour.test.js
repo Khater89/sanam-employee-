@@ -62,3 +62,42 @@ test("زبون من تعليق: التعريف مرة وحدة، وبعد ما �
   assert.deepEqual(pubs.slice(1), [PUBLIC_DONE]);
   for (const c of meta.calls) assert.doesNotMatch(String(c.args[1]), /عبد\s*الرحمن/);
 });
+
+test("المهندس: تقدير من الفاتورة بكل الخيارات، والتجاري بدون مربوط", async () => {
+  const { estimateFromBill, formatEstimate } = await import("../src/engine/estimate.js");
+  const home = estimateFromBill({ bill_jd: 200, property: "home" });
+  assert.deepEqual(home.options.map((o) => o.key), ["grid_1ph", "grid_3ph", "offgrid"]);
+  assert.equal(home.best, "grid_3ph");
+  for (const o of home.options) assert.ok(o.low > 0 && o.high > o.low);
+  const txt = formatEstimate(home);
+  assert.match(txt, /تقريبية وغير ملزمة/);
+  assert.match(txt, /الأنسب لفاتورتك/);
+  const com = estimateFromBill({ bill_jd: 500, property: "commercial" });
+  assert.ok(!com.options.some((o) => o.stype === "grid"));
+  assert.deepEqual(com.options.map((o) => o.key), ["hybrid", "offgrid"]);
+  assert.throws(() => estimateFromBill({}), /الفاتورة/);
+});
+
+test("نور بتسأل المهندس عن السعر، والتقدير بيوصل الزبون مع كلامها", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1, reply: () => toolUse(["ask_engineer_estimate", { bill_jd: 200, property: "home" }]) },
+    { match: sysHas("وضع المسنجر"), reply: () => text("أهلاً، معك نور من سنام، المساعد الذكي 🌞\nأي خيار بيناسبك أكثر؟ وإذا بدك عرض مكتوب، كمّل مع المهندس على الواتساب.") },
+  ]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "message", ref: "P7", data: { psid: "P7", mid: "e1", text: "فاتورتي 200 دينار، بكم النظام؟" } }]);
+  await team.processEvents();
+  const sent = meta.calls.find((c) => c.name === "sendMessage").args[1];
+  assert.match(sent, /^أهلاً فيك، معك نور من سنام/);
+  assert.equal(sent.match(/معك نور/g).length, 1);
+  assert.match(sent, /سألت المهندس/);
+  assert.match(sent, /سنغل فيز/);
+  assert.match(sent, /3 فاز/);
+  assert.match(sent, /منفصل/);
+  assert.match(sent, /تقريبية وغير ملزمة/);
+  assert.match(sent, /أي خيار بيناسبك/);
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.equal(lead.data.a.bill_jd, 200);
+  assert.ok(lead.data.estimate?.options.length === 3);
+});
