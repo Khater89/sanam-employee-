@@ -128,3 +128,19 @@ test("سؤال فني خاص بالموقع: نور بتسأل المهندس و
   const engCall = client.calls.find((p) => p.system[0].text.includes("وضع الجواب على أسئلة الزبائن"));
   assert.match(engCall.messages[0].content, /سطحي 60 متر/);
 });
+
+test("المهندس ما رد: السؤال بيوصل لصاحب الشركة وما بيضيع", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1, reply: () => toolUse(["ask_engineer", { question: "بقدر أركّب على سطح مشترك؟" }]) },
+    { match: sysHas("وضع الجواب على أسئلة الزبائن"), reply: () => ({ stop_reason: "refusal", content: [] }) },
+    { match: sysHas("وضع المسنجر"), reply: () => text("سؤال مهم، بتأكدلك من المهندس وبرجعلك 🌞") },
+  ]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "message", ref: "P9", data: { psid: "P9", mid: "q9", text: "بقدر أركّب على سطح مشترك؟" } }]);
+  await team.processEvents();
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.equal(lead.status, "needs_owner");
+  assert.match(lead.data.flag, /سطح مشترك/);
+});
