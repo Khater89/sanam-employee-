@@ -3,6 +3,7 @@ import { runAgent } from "../claude.js";
 import { systemFor } from "../knowledge.js";
 import { coordsFor, kwhFromBill, sectorFor, sizeGrid, sizeOffgrid, sizePump, pvgisYield } from "../engine/design.js";
 import { note } from "../lead.js";
+import { estimateFromBill } from "../engine/estimate.js";
 
 export function makeEngineer({ store, log, client, fetchImpl = fetch }) {
   async function onQualified(leadRow) {
@@ -104,5 +105,70 @@ export function makeEngineer({ store, log, client, fetchImpl = fetch }) {
     return store.update("leads", leadRow.id, { status: "designed", data: lead });
   }
 
-  return { onQualified };
+  // سؤال من نور عن زبون (فني، تصميم، الموقع، الهيئة): المهندس بيجاوب فوراً، ونور بتوصّل الجواب.
+  // طلب عبد الرحمن 7 كانون الأول 2026: "المهندس لازم يرد على كل إشي".
+  async function answerQuestion({ question, a = {}, leadId = null }) {
+    const sector = sectorFor(a);
+    const site = coordsFor(a.area);
+    const tools = [
+      {
+        name: "bill_to_kwh",
+        description: "فاتورة شهرية بالدينار → ك.و.س حسب شرائح التعرفة.",
+        input_schema: { type: "object", additionalProperties: false, required: ["bill_jd"], properties: { bill_jd: { type: "number" }, sector: { type: "string" } } },
+        run: ({ bill_jd, sector: s2 }) => kwhFromBill(bill_jd, s2 || sector),
+      },
+      {
+        name: "size_grid",
+        description: "حجم النظام المربوط المسموح حسب نظام 58/2024 (حد 3.6 kW سنغل و10 kW ثلاث فاز للمنزلي).",
+        input_schema: { type: "object", additionalProperties: false, required: ["monthly_kwh", "phase"], properties: { monthly_kwh: { type: "number" }, phase: { type: "string", enum: ["1ph", "3ph"] }, sector: { type: "string" } } },
+        run: (i) => sizeGrid({ monthlyKWh: i.monthly_kwh, phase: i.phase, sector: i.sector || sector }),
+      },
+      {
+        name: "size_offgrid",
+        description: "تحجيم مبدئي لمنفصل أو هجين: kWp والبطارية من الطاقة اليومية والليلية.",
+        input_schema: { type: "object", additionalProperties: false, required: ["daily_kwh"], properties: { daily_kwh: { type: "number" }, night_kwh: { type: "number" }, autonomy_days: { type: "number" }, peak_kw: { type: "number" } } },
+        run: (i) => sizeOffgrid({ dailyKWh: i.daily_kwh, nightKWh: i.night_kwh, autonomyDays: i.autonomy_days || 1, peakKW: i.peak_kw }),
+      },
+      {
+        name: "size_pump",
+        description: "تحجيم مبدئي لضخ مياه شمسي من قدرة المضخة بالحصان.",
+        input_schema: { type: "object", additionalProperties: false, required: ["hp"], properties: { hp: { type: "number" }, hours: { type: "number" } } },
+        run: (i) => sizePump(i),
+      },
+      {
+        name: "pvgis_yield",
+        description: "الإنتاج السنوي والشهري المتوقع لموقع الزبون.",
+        input_schema: { type: "object", additionalProperties: false, required: ["kwp"], properties: { kwp: { type: "number" }, tilt: { type: "number" }, azimuth: { type: "number" } } },
+        run: (i) => pvgisYield({ lat: site.lat, lon: site.lon, kWp: i.kwp, angle: i.tilt ?? 25, aspect: i.azimuth ?? 0 }, fetchImpl),
+      },
+      {
+        name: "estimate_options",
+        description: "خيارات الأنظمة من الفاتورة بالدينار (للحجم والمقارنة بين الخيارات). الأسعار ما بتكتبها بجوابك: نور بتبعتها بأداتها.",
+        input_schema: { type: "object", additionalProperties: false, required: ["bill_jd"], properties: { bill_jd: { type: "number" }, property: { type: "string" } } },
+        run: (i) => estimateFromBill({ ...a, bill_jd: i.bill_jd, property: i.property || a.property || "home" }),
+      },
+    ];
+    const res = await runAgent({
+      agent: "engineer",
+      client,
+      system: systemFor("المهندس المصمم (وضع الجواب على أسئلة الزبائن عن طريق نور)", ["engineer", "nour-knowledge", "sanam-profile"],
+        `نور (موظفة الردود) بتسألك سؤال زبون. جاوب فوراً وبشكل مباشر، وهي رح توصّل جوابك للزبون.
+- جاوب بجمل قصيرة وبسيطة بلهجة أردنية محترمة، 2 لـ 5 جمل. الجواب نفسه، بدون مقدمات وبدون تحية.
+- استعمل الأدوات للأرقام الفنية (الحجم، الإنتاج، حدود الهيئة). لا تخمّن أرقام الهيئة من عندك، وإذا المعلومة مش بالملفات احكي إنها بتتأكد بالكشف أو حسب آخر تعليمات.
+- ممنوع أي سعر بالدينار أو مدى أسعار بجوابك (نور عندها أداة الأسعار). ممنوع موعد تركيب أو التزام مالي.
+- التجاري: هجين أو منفصل بس، ما في ربط على الشبكة.
+- إذا الجواب بيعتمد على معلومة ناقصة (الفاتورة، الاشتراك، صورة السطح، المساحة، المضخة)، جاوب اللي بتقدر عليه وقول بالضبط شو المعلومة اللي بتلزم.
+- ممنوع تذكر اسم صاحب الشركة. ممنوع تحوّل السؤال لحدا ثاني: إنت الجواب.
+- إذا السؤال شكوى أو خارج الطاقة الشمسية، ابدأ جوابك بـ "خارج اختصاصي:".`),
+      messages: [{ role: "user", content: `بطاقة الزبون (القسم أ): ${JSON.stringify(a)}\nالموقع: ${site.city}، التعرفة: ${sector}\n\nسؤال الزبون:\n<question>${question}</question>` }],
+      tools,
+      effort: "low",
+      maxTurns: 6,
+    });
+    const answer = (res.text || "").trim();
+    await log("engineer", "answer_question", { lead_id: leadId, ok: !!answer, stop: res.stop, question: question.slice(0, 200) }, res.usage);
+    return { answer, out_of_scope: answer.startsWith("خارج اختصاصي") };
+  }
+
+  return { onQualified, answerQuestion };
 }
