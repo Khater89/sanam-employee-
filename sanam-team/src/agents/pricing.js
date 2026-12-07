@@ -74,7 +74,8 @@ export function makePricing({ store, log, client }) {
         content: `التصميم (القسم ب):\n${JSON.stringify(b, null, 1)}\n\nالزبون (القسم أ):\n${JSON.stringify(lead.a, null, 1)}${lead.pricing_feedback ? `\n\nعبد الرحمن رفض العرض السابق وكتب: ${lead.pricing_feedback}` : ""}`,
       }],
       tools,
-      serverTools: [{ type: "web_search_20260209", name: "web_search", max_uses: 6, user_location: { type: "approximate", country: "JO", city: "Amman", timezone: "Asia/Amman" } }],
+      // user_location ما بيقبل الأردن (Country code JO is not supported)، فالبحث بيحدد الأردن بالكلام
+      serverTools: [{ type: "web_search_20260209", name: "web_search", max_uses: 6 }],
       effort: "medium",
       maxTurns: 10,
     });

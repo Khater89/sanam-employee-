@@ -267,7 +267,7 @@ ${VOICE}`),
         : "إنتِ عرّفتي حالك قبل بهالمحادثة: ممنوع تعيدي التعريف أو تحكي إنك رد آلي مرة ثانية."}
 بطاقة الزبون الحالية (القسم أ، معلومات معروفة ما بتنسأل عنها): ${JSON.stringify(lead.a)}
 الناقص عشان التصميم: ${missingForDesign(lead.a).join("، ") || "ولا شي"}.
-اكتبي رد واحد قصير. ممنوع تكتبي أي سعر أو مدى أسعار من عندك: الأسعار بس من ask_engineer_estimate، والنظام بيحطها.
+اكتبي رد واحد قصير. ممنوع تكتبي أي سعر أو مدى أسعار من عندك: الأسعار بس من ask_engineer_estimate، والنظام بيحطها. بتقدري تعيدي أرقام التقدير نفسها حرفياً إذا الزبون سأل عن خيار.
 ${lead.estimate ? `المهندس عطى الزبون تقدير قبل (فاتورة ${lead.estimate.bill_jd} د.أ). ما تطلبيه مرة ثانية إلا إذا الفاتورة تغيّرت.` : ""}
 ${VOICE}`);
 
@@ -281,7 +281,12 @@ ${VOICE}`);
       return t;
     };
     let reply = polish(res);
-    let bad = check(reply, "private", { today: today() });
+    // الأسعار اللي مسموح نور تعيدها: بس أرقام تقدير المهندس
+    const priceCtx = () => {
+      const opts = [...(lead.estimate?.options || []), ...(estimate?.options || [])];
+      return { today: today(), allowedPrices: opts.flatMap((o) => [o.low, o.high, o.typical]) };
+    };
+    let bad = check(reply, "private", priceCtx());
     if (bad.length) {
       await log("nour", "guard_block", { where: "private", problems: bad, text: reply }, res.usage);
       res = await runAgent({
@@ -289,7 +294,21 @@ ${VOICE}`);
         messages: [...messages, { role: "assistant", content: reply || "…" }, { role: "user", content: `[ملاحظة داخلية، مش من الزبون] ردك انرفض: ${bad.join("، ")}. اكتبيه من جديد بدونها.` }],
       });
       reply = polish(res);
-      bad = check(reply, "private", { today: today() });
+      bad = check(reply, "private", priceCtx());
+      // نور علقت مرتين: ما بنخلّي الزبون يستنى. المهندس بيجاوب على رسالته فعلاً.
+      if (bad.length && engineer) {
+        const lastIn = [...messages].reverse().find((m) => m.role === "user" && typeof m.content === "string")?.content || "";
+        const context = messages.slice(-6).map((m) => `${m.role === "user" ? "الزبون" : "نور"}: ${typeof m.content === "string" ? m.content : ""}`).join("\n").slice(-2500);
+        const r = await engineer.answerQuestion({ question: `${lastIn}\n\nسياق المحادثة:\n${context}`, a: lead.a, leadId: row.id });
+        const ans = cleanReply(r.answer || "");
+        const ansBad = ans && !r.out_of_scope ? check(ans, "private", priceCtx()) : ["ما في جواب"];
+        await log("nour", "engineer_rescue", { lead_id: row.id, ok: !ansBad.length, problems: ansBad });
+        if (!ansBad.length) {
+          reply = dropIntro(ans);
+          asked.push(lastIn.slice(0, 200));
+          bad = [];
+        }
+      }
       if (bad.length) {
         reply = FALLBACK;
         done = null; // ما جاوبنا فعلاً، فما بنكتب "تمت الإجابة" تحت التعليق

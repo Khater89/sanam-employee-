@@ -22,11 +22,13 @@ test("guard: الرصيفة صممناه بس", () => {
   assert.equal(check("صمّمنا مشروع الرصيفة 68 kWp", "private").length, 0);
 });
 
-test("guard: لا سعر بالمسنجر قبل 30-12-2026، ورقم الفاتورة مسموح", () => {
-  assert.ok(check("النظام بكلف تقريباً 2500 دينار", "private", { today: "2026-12-01" }).length);
-  assert.ok(check("بين 2000 و 3000 دينار", "private", { today: "2026-12-01" }).length);
-  assert.equal(check("تمام، فاتورتك 80 دينار بالشهر. الاشتراك سنغل ولا ثلاث فاز؟", "private", { today: "2026-12-01" }).length, 0);
-  assert.equal(check("النظام بكلف تقريباً 2500 دينار", "private", { today: "2027-01-02" }).length, 0);
+test("guard: نور ما بتكتب سعر إلا من تقدير المهندس، ورقم الفاتورة مسموح", () => {
+  assert.ok(check("النظام بكلف تقريباً 2500 دينار", "private").length);
+  assert.ok(check("بين 2000 و 3000 دينار", "private").length);
+  assert.equal(check("تمام، فاتورتك 80 دينار بالشهر. الاشتراك سنغل ولا ثلاث فاز؟", "private").length, 0);
+  assert.equal(check("خيار السنغل فيز تقريباً 1,950 – 3,050 دينار", "private", { allowedPrices: [1950, 3050] }).length, 0);
+  assert.ok(check("خيار السنغل فيز تقريباً 1,800 – 3,050 دينار", "private", { allowedPrices: [1950, 3050] }).length);
+  assert.equal(check("سعر النظام بيعتمد على حجمه", "private").length, 0);
 });
 
 test("guard: التجاري ما بيتعرض عليه مربوط", () => {
