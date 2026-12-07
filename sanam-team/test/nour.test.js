@@ -76,6 +76,13 @@ test("المهندس: تقدير من الفاتورة بكل الخيارات،
   assert.ok(!com.options.some((o) => o.stype === "grid"));
   assert.deepEqual(com.options.map((o) => o.key), ["hybrid", "offgrid"]);
   assert.throws(() => estimateFromBill({}), /الفاتورة/);
+  // فاتورة صغيرة: ما في خيار مربوط بصفر كيلو أو صفر دينار
+  for (const bill of [1, 20]) {
+    const small = estimateFromBill({ bill_jd: bill, property: "home" });
+    assert.ok(small.options.length > 0);
+    for (const o of small.options) assert.ok(o.kWp > 0 && o.high > 0);
+    assert.ok(small.options.some((o) => o.key === small.best));
+  }
 });
 
 test("نور بتسأل المهندس عن السعر، والتقدير بيوصل الزبون مع كلامها", async () => {
