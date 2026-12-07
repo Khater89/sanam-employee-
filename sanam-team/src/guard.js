@@ -34,10 +34,13 @@ export function beforeNoPriceDate(today) {
 // أرقام الدينار بالجمل اللي بتحكي عن سعر (مش عن الفاتورة)
 export function priceNumbers(text) {
   const out = [];
-  for (const s of sentences(text)) {
+  // أرقام عربية-هندية ← لاتيني، والفاصلة العربية للآلاف
+  const norm = text.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/٬/g, ",").replace(/٫/g, ".");
+  for (const s of sentences(norm)) {
     if (/فاتور/.test(s) || !(MONEY.test(s) || PRICE_WORDS.test(s))) continue;
-    for (const m of s.matchAll(/[0-9][0-9,]*(?:\.[0-9]+)?/g)) {
-      const n = Number(m[0].replace(/,/g, ""));
+    for (const m of s.matchAll(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(ألف|آلاف|الف)?/g)) {
+      let n = Number(m[1].replace(/,/g, ""));
+      if (m[2]) n *= 1000;
       if (n >= 100) out.push(n); // الأرقام الصغيرة (كيلو، نسبة) مش أسعار
     }
   }

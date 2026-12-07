@@ -189,3 +189,18 @@ test("التسعير: البحث بدون user_location (الأردن مش مد�
   const src = (await import("node:fs")).readFileSync(new URL("../src/agents/pricing.js", import.meta.url), "utf8");
   assert.doesNotMatch(src, /country:\s*"JO"/);
 });
+
+test("المهندس وقع بخطأ وقت الإنقاذ: الزبون بياخد رد والبطاقة بتوصل لصاحب الشركة", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1, reply: () => text("النظام بكلف تقريباً 2500 دينار.") },
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 3, reply: () => text("النظام بكلف حوالي 2700 دينار.") },
+  ]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "message", ref: "W3", data: { psid: "W3", mid: "z1", text: "بكم النظام؟" } }]);
+  await team.processEvents();
+  assert.match(meta.calls.find((c) => c.name === "sendMessage").args[1], /بتأكدلك/);
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.equal(lead.status, "needs_owner");
+});

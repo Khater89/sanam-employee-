@@ -299,7 +299,12 @@ ${VOICE}`);
       if (bad.length && engineer) {
         const lastIn = [...messages].reverse().find((m) => m.role === "user" && typeof m.content === "string")?.content || "";
         const context = messages.slice(-6).map((m) => `${m.role === "user" ? "الزبون" : "نور"}: ${typeof m.content === "string" ? m.content : ""}`).join("\n").slice(-2500);
-        const r = await engineer.answerQuestion({ question: `${lastIn}\n\nسياق المحادثة:\n${context}`, a: lead.a, leadId: row.id });
+        let r = { answer: "" };
+        try {
+          r = await engineer.answerQuestion({ question: `${lastIn}\n\nسياق المحادثة:\n${context}`, a: lead.a, leadId: row.id });
+        } catch (e) {
+          await log("engineer", "agent_error", { lead_id: row.id, where: "rescue", error: e.message });
+        }
         const ans = cleanReply(r.answer || "");
         const ansBad = ans && !r.out_of_scope ? check(ans, "private", priceCtx()) : ["ما في جواب"];
         await log("nour", "engineer_rescue", { lead_id: row.id, ok: !ansBad.length, problems: ansBad });

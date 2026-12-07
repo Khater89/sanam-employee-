@@ -29,6 +29,9 @@ test("guard: نور ما بتكتب سعر إلا من تقدير المهندس
   assert.equal(check("خيار السنغل فيز تقريباً 1,950 – 3,050 دينار", "private", { allowedPrices: [1950, 3050] }).length, 0);
   assert.ok(check("خيار السنغل فيز تقريباً 1,800 – 3,050 دينار", "private", { allowedPrices: [1950, 3050] }).length);
   assert.equal(check("سعر النظام بيعتمد على حجمه", "private").length, 0);
+  assert.ok(check("النظام بكلف تقريباً ٢٥٠٠ دينار", "private").length);
+  assert.ok(check("النظام بكلف تقريباً 2 ألف دينار", "private").length);
+  assert.equal(check("تقريباً ١٬٩٥٠ – ٣٬٠٥٠ دينار", "private", { allowedPrices: [1950, 3050] }).length, 0);
 });
 
 test("guard: التجاري ما بيتعرض عليه مربوط", () => {
