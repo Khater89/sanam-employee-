@@ -18,8 +18,8 @@ export function makeTeam({ store, meta, client, fetchImpl }) {
     await store.insert("log", { kind: agent, status: action, data: { ...detail, usage } });
   }
   const deps = { store, meta, log, client, fetchImpl };
-  const nour = makeNour(deps);
   const engineer = makeEngineer(deps);
+  const nour = makeNour({ ...deps, engineer });
   const pricing = makePricing(deps);
   const sama = makeSama(deps);
   const ops = makeOps(deps);

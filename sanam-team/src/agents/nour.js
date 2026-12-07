@@ -22,7 +22,7 @@ const VOICE = `قواعد الكلام مع الزبون (أهم من أي مث�
 - احترافية، بسيطة، وقريبة من القلب، بلهجة أردنية. جمل قصيرة وإيموجي واحد بالكثير.
 - إذا سلّم أو صبّح: ردّي التحية زي الناس ("أهلاً، صباح النور!").
 - جاوبي سؤال الزبون أول وبوضوح، وبعدين اسألي سؤال واحد (اثنين بالكثير) عشان تكمّلي.
-- السؤال الفني المباشر بتجاوبيه بالدردشة من ملف المعرفة.
+- السؤال الفني العام بتجاوبيه بالدردشة من ملف المعرفة. أي سؤال فني أو تصميم أو خاص بموقع الزبون أو بالهيئة ومش متأكدة منه: اسألي المهندس بأداة ask_engineer وجاوبي الزبون من جوابه بنفس الرسالة. ما بتحكي "بتأكد وبرجعلك" لسؤال المهندس بيقدر يجاوبه.
 - السؤال عن السعر أو التكلفة: اطلبي قيمة فاتورة الكهربا الشهرية بالدينار. لما تعرفيها، اسألي المهندس بأداة ask_engineer_estimate، والنظام بيحط تقديره (كل الخيارات بأسعار تقريبية) برسالتك. إنتِ ما بتكتبي أي رقم سعر من عندك أبداً.
 - التقسيط: "نعم موجود، وبيعتمد على حجم النظام" والتفاصيل مع المهندس.
 - ممنوع تعيدي سؤال الزبون جاوب عليه أو معلومته موجودة بالبطاقة.
@@ -72,7 +72,7 @@ export function dropIntro(text) {
   return out || text;
 }
 
-export function makeNour({ store, meta, log, client, today = () => ammanNow().date }) {
+export function makeNour({ store, meta, log, client, engineer = null, today = () => ammanNow().date }) {
   // ---------- التعليقات ----------
   async function onComment(ev) {
     const c = ev.data;
@@ -171,6 +171,7 @@ ${VOICE}`),
     let escalate = null;
     let done = null;
     let estimate = null;
+    const asked = [];
     const tools = [
       {
         name: "update_lead",
@@ -200,9 +201,21 @@ ${VOICE}`),
           return { link: SANAM.whatsappLink, number: SANAM.whatsapp, say: "اكتبي له الرابط وإنه المهندس رح يكمّل معه على الواتساب (بدون أي اسم)" };
         },
       },
+      ...(engineer ? [{
+        name: "ask_engineer",
+        description: "اسألي المهندس أي سؤال فني أو تصميم أو خاص بموقع الزبون أو بتعليمات الهيئة (مثلاً: سطحي 80 متر بيكفي؟ شو الفرق لوضعي؟ البطارية كم بتشغّل؟ بقدر أركّب على سطح مشترك؟). بيجاوب فوراً، وإنتِ بتوصّلي جوابه للزبون بكلامك وبنفس الرسالة.",
+        input_schema: { type: "object", additionalProperties: false, required: ["question"], properties: { question: { type: "string", description: "سؤال الزبون كامل مع أي تفاصيل حكاها" } } },
+        run: async ({ question }) => {
+          const r = await engineer.answerQuestion({ question, a: lead.a, leadId: row.id });
+          asked.push(question);
+          if (!r.answer) return { ok: false, say: "المهندس ما رد هلأ. قولي للزبون إنك بتتأكدي من المهندس وبترجعيله." };
+          if (r.out_of_scope) return { ok: true, engineer_answer: r.answer, say: "هاد خارج اختصاص المهندس: إذا شكوى استعملي escalate_to_owner." };
+          return { ok: true, engineer_answer: r.answer, say: "جاوبي الزبون من هاد الجواب بكلامك (بدون أسعار وبدون أسماء)، وبعدين سؤال واحد إذا لازم." };
+        },
+      }] : []),
       {
         name: "escalate_to_owner",
-        description: "شكوى، طلب سعر نهائي أو موعد، سؤال عن الهيئة مش بملف المعرفة، أو أي شي مش متأكدة منه.",
+        description: "بس لـ: شكوى أو زبون زعلان، طلب سعر نهائي أو عقد أو موعد تركيب، أو طلب خارج الطاقة الشمسية. الأسئلة الفنية بتروح لـ ask_engineer مش هون.",
         input_schema: { type: "object", additionalProperties: false, required: ["reason"], properties: { reason: { type: "string" } } },
         run: ({ reason }) => {
           escalate = reason;
@@ -301,6 +314,7 @@ ${VOICE}`);
       // التحويل التلقائي بيوقف لحد ما عبد الرحمن يشوفها
       if (["new", "qualifying", "qualified"].includes(stage)) stage = "needs_owner";
     }
+    if (asked.length) note(lead, "engineer", `جاوب سؤال الزبون: ${asked.join(" | ").slice(0, 300)}`);
     if (handoff) {
       note(lead, "nour", `تحويل للواتساب: ${handoff}`);
       lead.whatsapp_handoff = new Date().toISOString();

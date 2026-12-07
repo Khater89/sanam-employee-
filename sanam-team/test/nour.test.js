@@ -108,3 +108,23 @@ test("نور بتسأل المهندس عن السعر، والتقدير بيو
   assert.equal(lead.data.a.bill_jd, 200);
   assert.ok(lead.data.estimate?.options.length === 3);
 });
+
+test("سؤال فني خاص بالموقع: نور بتسأل المهندس وبتجاوب الزبون فوراً، بدون تحويل لصاحب الشركة", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1, reply: () => toolUse(["ask_engineer", { question: "سطحي 60 متر، بيكفي لنظام 10 كيلو؟" }]) },
+    { match: sysHas("وضع الجواب على أسئلة الزبائن"), reply: () => text("نظام 10 كيلو بدو تقريباً 17 لوح، يعني حوالي 50 متر مربع بدون تظليل. فسطح 60 متر غالباً بيكفي، وبنتأكد بالكشف.") },
+    { match: sysHas("وضع المسنجر"), reply: () => text("أهلاً، معك نور من سنام، المساعد الذكي 🌞\nسألت المهندس: نظام 10 كيلو بدو حوالي 50 متر، فسطحك 60 متر غالباً بيكفي، وبنتأكد بالكشف. فاتورتك الشهرية كم تقريباً؟") },
+  ]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "message", ref: "P8", data: { psid: "P8", mid: "q1", text: "سطحي 60 متر، بيكفي لنظام 10 كيلو؟" } }]);
+  await team.processEvents();
+  const sent = meta.calls.find((c) => c.name === "sendMessage").args[1];
+  assert.match(sent, /غالباً بيكفي/);
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.notEqual(lead.status, "needs_owner");
+  assert.ok(lead.data.history.some((h) => h.by === "engineer"));
+  const engCall = client.calls.find((p) => p.system[0].text.includes("وضع الجواب على أسئلة الزبائن"));
+  assert.match(engCall.messages[0].content, /سطحي 60 متر/);
+});
