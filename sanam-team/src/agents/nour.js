@@ -6,8 +6,25 @@ import { SANAM, ammanNow } from "../config.js";
 import { emptyLead, SECTION_A_FIELDS, missingForDesign, normalizeSystem, priority, note } from "../lead.js";
 
 const FILES = ["nour", "nour-knowledge", "sanam-profile", "lead-card"];
-export const PUBLIC_HANDOFF = "وصلتك كل التفاصيل على الخاص 🌞";
-const DISCLOSURE = "أنا نور، المساعدة الآلية لسنام، وعبد الرحمن (مهندسنا) بيتابع معي.";
+export const PUBLIC_HANDOFF = "بعتنالك رسالة على الخاص 🌞";
+// بعد ما نور تخلّص مع زبون جاي من تعليق، بترجع تكتب تحت تعليقه
+export const PUBLIC_DONE = "تمت الإجابة على استفسارك على الخاص 🌞 وإذا عندك أي سؤال ثاني إحنا جاهزين.";
+// التعريف مرة وحدة بأول رسالة. بدون اسم صاحب الشركة (طلب عبد الرحمن 7 كانون الأول 2026)
+export const DISCLOSURE = "معك نور من سنام، المساعد الذكي 🌞";
+const INTRO = /معك\s*نور|أنا\s*نور|نور\s*من\s*سنام|المساعد[ةه]?\s*(الذكي|الآلي)/;
+const FALLBACK = "سؤال مهم، بتأكدلك من المهندس وبرجعلك 🌞";
+
+// قواعد الكلام مع الزبون. بتنحط بتعليمات التعليقات والمسنجر.
+const VOICE = `قواعد الكلام مع الزبون (أهم من أي مثال بالملفات):
+- كل كلمة بتكتبيها بتوصل للزبون حرفياً. ممنوع عناوين زي "الرد للزبون:" وممنوع ملاحظات داخلية زي "ملاحظة لك" أو "سجّلت ببطاقة الزبون". التسجيل بالأدوات بس.
+- ممنوع تذكري اسم صاحب الشركة ولا اسم أي موظف. إذا لازم تحكي عن حدا قولي "المهندس" أو "فريق سنام".
+- احترافية، بسيطة، وقريبة من القلب، بلهجة أردنية. جمل قصيرة وإيموجي واحد بالكثير.
+- إذا سلّم أو صبّح: ردّي التحية زي الناس ("أهلاً، صباح النور!").
+- جاوبي سؤال الزبون أول وبوضوح، وبعدين اسألي سؤال واحد (اثنين بالكثير) عشان تكمّلي.
+- السؤال الفني المباشر بتجاوبيه بالدردشة من ملف المعرفة.
+- السؤال المالي (سعر، تكلفة، دفعات): ما في رقم. قولي إنه بيعتمد على حجم النظام وإنك بتسألي المهندس. التقسيط: "نعم موجود، وبيعتمد على حجم النظام" والتفاصيل مع المهندس.
+- ممنوع تعيدي سؤال الزبون جاوب عليه أو معلومته موجودة بالبطاقة.
+- لا تخلّي رسالة مقطوعة: كل رسالة بتخلص بجملة كاملة.`;
 
 const COMMENT_SCHEMA = {
   type: "object",
@@ -22,7 +39,36 @@ const COMMENT_SCHEMA = {
 
 // قالب آمن إذا النص المولّد ما عدّى الفحص
 const SAFE_PRIVATE = (name) =>
-  `أهلاً ${name || ""} 🌞 ${DISCLOSURE}\nعشان نعطيك جواب دقيق: النظام لبيت ولا مزرعة ولا مصنع أو محل؟ وإذا بتقدر تبعتلنا صورة فاتورة الكهربا أو قيمتها بالشهر.`.replace("  ", " ");
+  `أهلاً ${name || ""}، ${DISCLOSURE}\nتفضل، شو استفسارك؟ وإذا بتفكر بنظام طاقة شمسية، احكيلي النظام لبيت ولا مزرعة ولا مصنع أو محل؟`.replace(" ،", "،");
+
+// بيشيل أي شي داخلي ممكن يتسرّب للزبون: عنوان "الرد للزبون:"، وكل اللي بعد "---" أو "ملاحظة لك"
+export function cleanReply(text) {
+  if (!text) return "";
+  // "ملاحظة إلك:" حتى لو بنص السطر: كل اللي بعدها داخلي
+  const cut = text.search(/[*_]*\s*ملاحظة\s*(لك|إلك|الك|داخلية|للفريق|للإدارة|لعبد)/);
+  if (cut >= 0) text = text.slice(0, cut);
+  const out = [];
+  for (let line of text.split("\n")) {
+    const bare = line.replace(/[*_#>]/g, "").trim();
+    if (/^[-—_=]{3,}$/.test(bare) || /^ملاحظة\s*(لك|إلك|داخلية|للفريق|للإدارة|لعبد)/.test(bare)) break;
+    line = line.replace(/^\s*[*_]*\s*(الرد\s*(للزبون|على\s*الزبون|المقترح)?|رسالة\s*(للزبون)?|نص\s*الرد)\s*[*_]*\s*[:：]\s*[*_]*/, "");
+    out.push(line);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+// بعد أول رسالة: التعريف ما بيتكرر
+export function dropIntro(text) {
+  const lines = text.split("\n");
+  if (INTRO.test(lines[0])) {
+    // بنشيل الجملة اللي فيها التعريف بس، وبنخلّي الجواب اللي بعدها
+    const parts = lines[0].split(/(?<=[.!؟?])\s+/);
+    const kept = parts.filter((p) => !INTRO.test(p));
+    lines[0] = kept.join(" ").trim();
+  }
+  const out = lines.filter((l, i) => i > 0 || l.trim()).join("\n").trim();
+  return out || text;
+}
 
 export function makeNour({ store, meta, log, client, today = () => ammanNow().date }) {
   // ---------- التعليقات ----------
@@ -35,8 +81,9 @@ export function makeNour({ store, meta, log, client, today = () => ammanNow().da
       client,
       system: systemFor("نور، موظفة الردود (وضع التعليقات)", FILES,
         `اليوم ${today()}. صنّفي التعليق واكتبي الرد العام والرسالة الخاصة حسب جدول وضع التعليقات.
-الرد العام لازم ينتهي بالجملة: "${PUBLIC_HANDOFF}" (إلا للمدح والسلبي والسبام).
-الرسالة الخاصة الأولى لازم تبدأ بالتعريف: "${DISCLOSURE}"`),
+الرد العام قصير وبينتهي بالجملة: "${PUBLIC_HANDOFF}" (إلا للمدح والسلبي والسبام).
+الرسالة الخاصة الأولى بتبدأ بتحية وبعدها التعريف: "${DISCLOSURE}"، وبعدين بتجاوب على التعليق إذا فيه سؤال، وبتسأل سؤال واحد بس.
+${VOICE}`),
       user: `اسم صاحب التعليق: ${c.from?.name || "غير معروف"}\nالتعليق:\n<comment>${c.text}</comment>`,
       schema: COMMENT_SCHEMA,
       effort: "low",
@@ -55,13 +102,13 @@ export function makeNour({ store, meta, log, client, today = () => ammanNow().da
     note(lead, "nour", `تعليق (${r.type}): ${c.text.slice(0, 200)}`);
 
     if (r.type === "praise") {
-      const pub = check(r.public_reply, "public").length ? "شكراً إلك 🌞" : r.public_reply;
-      await meta.replyToComment(c.comment_id, pub);
+      const pub = cleanReply(r.public_reply);
+      await meta.replyToComment(c.comment_id, check(pub, "public").length ? "شكراً إلك 🌞" : pub);
       return { type: "praise" };
     }
 
-    let priv = r.private_message || SAFE_PRIVATE(c.from?.name);
-    if (!priv.includes("المساعدة الآلية")) priv = `${DISCLOSURE}\n${priv}`;
+    let priv = cleanReply(r.private_message) || SAFE_PRIVATE(c.from?.name);
+    if (!INTRO.test(priv)) priv = `${DISCLOSURE}\n${priv}`;
     const bad = check(priv, "private", { today: today() });
     if (bad.length) {
       await log("nour", "guard_block", { where: "private", problems: bad, text: priv });
@@ -72,7 +119,8 @@ export function makeNour({ store, meta, log, client, today = () => ammanNow().da
     const sent = await meta.privateReply(c.comment_id, priv);
     let pub;
     if (sent.ok) {
-      pub = r.type === "negative" ? r.public_reply : r.public_reply || PUBLIC_HANDOFF;
+      pub = cleanReply(r.public_reply);
+      pub = r.type === "negative" ? pub : pub || PUBLIC_HANDOFF;
       if (r.type !== "negative" && !pub.includes("على الخاص")) pub = `${pub} ${PUBLIC_HANDOFF}`.trim();
       lead.psid = sent.data?.recipient_id || null;
     } else {
@@ -84,6 +132,10 @@ export function makeNour({ store, meta, log, client, today = () => ammanNow().da
     lead.stage = r.type === "negative" ? "needs_owner" : "qualifying";
     const row = await store.insert("leads", { kind: "lead", status: lead.stage, ref: `c:${c.comment_id}`, data: lead });
     if (lead.psid) await store.insert("leads", { kind: "alias", status: "alias", ref: `p:${lead.psid}`, lead_id: row.id, data: {} });
+    if (sent.ok) {
+      // التعليق نفسه أول المحادثة، عشان نور تعرف شو سأل وإنها عرّفت حالها
+      await store.insert("messages", { kind: "in", lead_id: row.id, ref: lead.psid, data: { channel: "comment", text: `[تعليق الزبون على بوست الصفحة] ${c.text}` } });
+    }
     if (sent.ok) await store.insert("messages", { kind: "out", lead_id: row.id, ref: lead.psid, data: { channel: "messenger", text: priv } });
     await log("nour", "comment_flow", { lead_id: row.id, private_ok: sent.ok, private_error: sent.error, public_ok: pr.ok });
     return { type: r.type, lead_id: row.id, private_ok: sent.ok };
@@ -115,6 +167,7 @@ export function makeNour({ store, meta, log, client, today = () => ammanNow().da
     const lead = row.data;
     let handoff = null;
     let escalate = null;
+    let done = null;
     const tools = [
       {
         name: "update_lead",
@@ -141,7 +194,7 @@ export function makeNour({ store, meta, log, client, today = () => ammanNow().da
         input_schema: { type: "object", additionalProperties: false, required: ["reason"], properties: { reason: { type: "string" } } },
         run: ({ reason }) => {
           handoff = reason;
-          return { link: SANAM.whatsappLink, number: SANAM.whatsapp, say: "اكتبي له الرابط وإنه عبد الرحمن رح يكمّل معه" };
+          return { link: SANAM.whatsappLink, number: SANAM.whatsapp, say: "اكتبي له الرابط وإنه المهندس رح يكمّل معه على الواتساب (بدون أي اسم)" };
         },
       },
       {
@@ -150,20 +203,39 @@ export function makeNour({ store, meta, log, client, today = () => ammanNow().da
         input_schema: { type: "object", additionalProperties: false, required: ["reason"], properties: { reason: { type: "string" } } },
         run: ({ reason }) => {
           escalate = reason;
-          return { ok: true, say: "قولي للزبون إنك بتتأكدي من عبد الرحمن وبترجعيله" };
+          return { ok: true, say: "قولي للزبون إنك بتتأكدي من المهندس وبترجعيله (بدون أي اسم)" };
+        },
+      },
+      {
+        name: "all_answered",
+        description: "لما تكوني جاوبتي كل أسئلة الزبون وما ضل عنده استفسار (أو حوّلتيه للواتساب). بنكتب تحت تعليقه العام إنه انجاوب على الخاص.",
+        input_schema: { type: "object", additionalProperties: false, required: ["summary"], properties: { summary: { type: "string" } } },
+        run: ({ summary }) => {
+          done = summary;
+          return { ok: true };
         },
       },
     ];
 
     const sys = systemFor("نور، موظفة الردود (وضع المسنجر)", FILES,
-      `اليوم ${today()}. ${firstReply ? `هاي أول رسالة منك لهالزبون: ابدئي بالتعريف "${DISCLOSURE}".` : ""}
-بطاقة الزبون الحالية (القسم أ): ${JSON.stringify(lead.a)}
+      `اليوم ${today()}. ${firstReply
+        ? `هاي أول رسالة منك لهالزبون: ابدئي بالتحية وبعدها التعريف "${DISCLOSURE}". مثال لو صبّح: "أهلاً، صباح النور! معك نور من سنام، المساعد الذكي. تفضل، شو استفسارك؟"`
+        : "إنتِ عرّفتي حالك قبل بهالمحادثة: ممنوع تعيدي التعريف أو تحكي إنك رد آلي مرة ثانية."}
+بطاقة الزبون الحالية (القسم أ، معلومات معروفة ما بتنسأل عنها): ${JSON.stringify(lead.a)}
 الناقص عشان التصميم: ${missingForDesign(lead.a).join("، ") || "ولا شي"}.
-اكتبي رد واحد قصير بلهجة أردنية: سؤال أو سؤالين بالكثير. ${today() < SANAM.noPriceUntil ? "ممنوع أي سعر أو مدى أسعار بالدينار." : ""}`);
+اكتبي رد واحد قصير. ${today() < SANAM.noPriceUntil ? "ممنوع أي سعر أو مدى أسعار بالدينار." : ""}
+${VOICE}`);
 
     let res = await runAgent({ agent: "nour", system: sys, messages, tools, effort: "low", maxTurns: 5, client });
-    let reply = res.text;
-    if (firstReply && reply && !reply.includes("المساعدة الآلية")) reply = `${DISCLOSURE}\n${reply}`;
+    const polish = (r) => {
+      let t = cleanReply(r.text);
+      if (r.stop === "max_tokens") t = "";
+      if (!t) return t;
+      if (firstReply && !INTRO.test(t)) t = `${DISCLOSURE}\n${t}`;
+      if (!firstReply) t = dropIntro(t);
+      return t;
+    };
+    let reply = polish(res);
     let bad = check(reply, "private", { today: today() });
     if (bad.length) {
       await log("nour", "guard_block", { where: "private", problems: bad, text: reply }, res.usage);
@@ -171,10 +243,11 @@ export function makeNour({ store, meta, log, client, today = () => ammanNow().da
         agent: "nour", system: sys, client, tools, effort: "low", maxTurns: 3,
         messages: [...messages, { role: "assistant", content: reply || "…" }, { role: "user", content: `[ملاحظة داخلية، مش من الزبون] ردك انرفض: ${bad.join("، ")}. اكتبيه من جديد بدونها.` }],
       });
-      reply = res.text;
+      reply = polish(res);
       bad = check(reply, "private", { today: today() });
       if (bad.length) {
-        reply = "سؤال مهم، بتأكدلك من عبد الرحمن وبرجعلك 🌞";
+        reply = FALLBACK;
+        done = null; // ما جاوبنا فعلاً، فما بنكتب "تمت الإجابة" تحت التعليق
         escalate ||= `رد نور انرفض مرتين: ${bad.join("، ")}`;
       }
     }
@@ -197,10 +270,16 @@ export function makeNour({ store, meta, log, client, today = () => ammanNow().da
       note(lead, "nour", `تحويل للواتساب: ${handoff}`);
       lead.whatsapp_handoff = new Date().toISOString();
     }
+    // الزبون جاي من تعليق وخلصنا معه: رد عام تحت تعليقه إنه انجاوب على الخاص (مرة وحدة)
+    if (sent.ok && !escalate && (handoff || done) && lead.comment_id && !lead.public_done) {
+      const pd = await meta.replyToComment(lead.comment_id, PUBLIC_DONE);
+      if (pd.ok) lead.public_done = new Date().toISOString();
+      note(lead, "nour", `رد عام: انجاوب على الخاص (${pd.ok ? "تم" : pd.error}) ${done || ""}`.trim());
+    }
     lead.priority = priority(lead.a);
     row = await store.update("leads", row.id, { status: stage, data: lead });
-    await log("nour", "messenger_reply", { lead_id: row.id, stage, sent: sent.ok, error: sent.error, handoff: !!handoff, escalate: !!escalate }, res.usage);
-    return { lead_id: row.id, stage, reply, sent: sent.ok, escalate, handoff };
+    await log("nour", "messenger_reply", { lead_id: row.id, stage, sent: sent.ok, error: sent.error, handoff: !!handoff, escalate: !!escalate, done: !!done }, res.usage);
+    return { lead_id: row.id, stage, reply, sent: sent.ok, escalate, handoff, done };
   }
 
   return { onComment, onMessage };
