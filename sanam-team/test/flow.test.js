@@ -178,7 +178,7 @@ test("نور حوّلت لعبد الرحمن: البطاقة بتوقف وما 
   const store = memoryStore();
   const client = fakeClaude([
     { match: (p) => p.messages.length === 1, reply: () => toolUse(["update_lead", { property: "home", area: "عمّان", system: "grid", bill_jd: 50, phase: "1ph" }], ["escalate_to_owner", { reason: "شكوى" }]) },
-    { match: sysHas("وضع المسنجر"), reply: () => text("أنا نور، المساعدة الآلية لسنام. بتأكدلك من عبد الرحمن وبرجعلك.") },
+    { match: sysHas("وضع المسنجر"), reply: () => text("بتأكدلك من المهندس وبرجعلك.") },
   ]);
   const team = makeTeam({ store, meta: fakeMeta(), client });
   await team.ingest([{ kind: "message", ref: "P2", data: { psid: "P2", mid: "x", text: "عندي شكوى" } }]);

@@ -60,6 +60,11 @@ export function check(text, where, ctx = {}) {
     if (/[0-9٠-٩]{7,}/.test(text.replace(SANAM.whatsapp, ""))) problems.push("رقم ببيانات شخصية بالرد العام");
     if (words > 40) problems.push("الرد العام طويل");
   }
+  if (where === "public" || where === "private") {
+    // طلب عبد الرحمن (7 كانون الأول 2026): اسمه ما بيظهر للزبائن أبداً
+    if (/عبد\s*ال?رّ?حمن|عبدالرحمن|abd\s*-?\s*al?\s*-?\s*rahman/i.test(text)) problems.push("اسم صاحب الشركة بكلام للزبون");
+    if (/ملاحظة\s*(لك|إلك|الك|داخلية)|الرد\s*للزبون|البطاقة|بطاقة\s*الزبون|^\s*-{3,}\s*$/m.test(text)) problems.push("ملاحظة داخلية وصلت للزبون");
+  }
   if (where === "private") {
     if (beforeNoPriceDate(ctx.today || "0000") && hasPrice(text)) problems.push(`سعر أو مدى أسعار بالمسنجر قبل ${SANAM.noPriceUntil}`);
     if (words > 160) problems.push("الرسالة طويلة");
