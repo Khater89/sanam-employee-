@@ -3,6 +3,7 @@ import { askJSON, runAgent } from "../claude.js";
 import { systemFor } from "../knowledge.js";
 import { check } from "../guard.js";
 import { SANAM, ammanNow } from "../config.js";
+import { estimateFromBill, formatEstimate } from "../engine/estimate.js";
 import { emptyLead, SECTION_A_FIELDS, missingForDesign, normalizeSystem, priority, note } from "../lead.js";
 
 const FILES = ["nour", "nour-knowledge", "sanam-profile", "lead-card"];
@@ -22,7 +23,8 @@ const VOICE = `قواعد الكلام مع الزبون (أهم من أي مث�
 - إذا سلّم أو صبّح: ردّي التحية زي الناس ("أهلاً، صباح النور!").
 - جاوبي سؤال الزبون أول وبوضوح، وبعدين اسألي سؤال واحد (اثنين بالكثير) عشان تكمّلي.
 - السؤال الفني المباشر بتجاوبيه بالدردشة من ملف المعرفة.
-- السؤال المالي (سعر، تكلفة، دفعات): ما في رقم. قولي إنه بيعتمد على حجم النظام وإنك بتسألي المهندس. التقسيط: "نعم موجود، وبيعتمد على حجم النظام" والتفاصيل مع المهندس.
+- السؤال عن السعر أو التكلفة: اطلبي قيمة فاتورة الكهربا الشهرية بالدينار. لما تعرفيها، اسألي المهندس بأداة ask_engineer_estimate، والنظام بيحط تقديره (كل الخيارات بأسعار تقريبية) برسالتك. إنتِ ما بتكتبي أي رقم سعر من عندك أبداً.
+- التقسيط: "نعم موجود، وبيعتمد على حجم النظام" والتفاصيل مع المهندس.
 - ممنوع تعيدي سؤال الزبون جاوب عليه أو معلومته موجودة بالبطاقة.
 - لا تخلّي رسالة مقطوعة: كل رسالة بتخلص بجملة كاملة.`;
 
@@ -168,6 +170,7 @@ ${VOICE}`),
     let handoff = null;
     let escalate = null;
     let done = null;
+    let estimate = null;
     const tools = [
       {
         name: "update_lead",
@@ -207,6 +210,31 @@ ${VOICE}`),
         },
       },
       {
+        name: "ask_engineer_estimate",
+        description: "اسألي المهندس عن تقدير أسعار من فاتورة الزبون الشهرية بالدينار. بيرجّع كل الخيارات (مربوط سنغل فيز، مربوط 3 فاز، الأنسب للفاتورة، منفصل) بأسعار تقريبية، والنظام بيحطها برسالتك حرفياً. استعمليها لما الزبون يسأل عن السعر وتكون الفاتورة بالدينار معروفة.",
+        input_schema: {
+          type: "object", additionalProperties: false, required: ["bill_jd"],
+          properties: {
+            bill_jd: { type: "number", description: "الفاتورة الشهرية بالدينار" },
+            property: { type: "string", enum: ["home", "farm", "industrial", "commercial"], description: "إذا معروف" },
+          },
+        },
+        run: async ({ bill_jd, property }) => {
+          lead.a.bill_jd = bill_jd;
+          if (property) lead.a.property = property;
+          const e = estimateFromBill({ ...lead.a, property: lead.a.property || "home" });
+          estimate = e;
+          lead.estimate = { ...e, at: new Date().toISOString() };
+          await log("engineer", "quick_estimate", { lead_id: row.id, bill_jd, property: lead.a.property || "home(افتراضي)", best: e.best });
+          return {
+            ok: true,
+            options: e.options.map((o) => ({ option: o.key, kwp: o.kWp, battery_kwh: o.batKWh, approx_jd: `${o.low}-${o.high}` })),
+            best: e.best,
+            say: "التقدير رح ينحط برسالتك تلقائياً. ما تعيدي الأرقام. اكتبي جملة قصيرة بعده: إنها أسعار تقريبية، وإذا بده عرض مكتوب دقيق بيكمّل مع المهندس على الواتساب، أو اسأليه أي خيار بيناسبه.",
+          };
+        },
+      },
+      {
         name: "all_answered",
         description: "لما تكوني جاوبتي كل أسئلة الزبون وما ضل عنده استفسار (أو حوّلتيه للواتساب). بنكتب تحت تعليقه العام إنه انجاوب على الخاص.",
         input_schema: { type: "object", additionalProperties: false, required: ["summary"], properties: { summary: { type: "string" } } },
@@ -223,7 +251,8 @@ ${VOICE}`),
         : "إنتِ عرّفتي حالك قبل بهالمحادثة: ممنوع تعيدي التعريف أو تحكي إنك رد آلي مرة ثانية."}
 بطاقة الزبون الحالية (القسم أ، معلومات معروفة ما بتنسأل عنها): ${JSON.stringify(lead.a)}
 الناقص عشان التصميم: ${missingForDesign(lead.a).join("، ") || "ولا شي"}.
-اكتبي رد واحد قصير. ${today() < SANAM.noPriceUntil ? "ممنوع أي سعر أو مدى أسعار بالدينار." : ""}
+اكتبي رد واحد قصير. ممنوع تكتبي أي سعر أو مدى أسعار من عندك: الأسعار بس من ask_engineer_estimate، والنظام بيحطها.
+${lead.estimate ? `المهندس عطى الزبون تقدير قبل (فاتورة ${lead.estimate.bill_jd} د.أ). ما تطلبيه مرة ثانية إلا إذا الفاتورة تغيّرت.` : ""}
 ${VOICE}`);
 
     let res = await runAgent({ agent: "nour", system: sys, messages, tools, effort: "low", maxTurns: 5, client });
@@ -252,6 +281,12 @@ ${VOICE}`);
       }
     }
     if (handoff && !reply.includes(SANAM.whatsapp) && !reply.includes("wa.me")) reply += `\nواتساب: ${SANAM.whatsappLink}`;
+    // تقدير المهندس: نص ثابت من محرّك الأسعار، بينحط قبل كلام نور (ونور ما بتكتب أرقام من عندها)
+    if (estimate && reply !== FALLBACK) {
+      const intro = firstReply ? `أهلاً فيك، ${DISCLOSURE}\n` : "";
+      reply = `${intro}سألت المهندس، وهاد تقديره 👇\n\n${formatEstimate(estimate)}\n\n${dropIntro(reply)}`;
+      note(lead, "engineer", `تقدير سريع من فاتورة ${estimate.bill_jd} د.أ: ${estimate.options.map((o) => `${o.key} ${o.kWp}kWp ${o.low}-${o.high}`).join("، ")}`);
+    }
 
     const sent = await meta.sendMessage(psid, reply);
     await store.insert("messages", { kind: "out", lead_id: row.id, ref: psid, data: { channel: "messenger", text: reply, ok: sent.ok, error: sent.error } });
