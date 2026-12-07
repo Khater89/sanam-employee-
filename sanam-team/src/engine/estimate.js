@@ -29,6 +29,7 @@ export function estimateFromBill(a) {
     const phases = property === "home" ? ["1ph", "3ph"] : ["3ph"];
     for (const phase of phases) {
       const g = sizeGrid({ monthlyKWh: kwh, sector, phase });
+      if (!(g.kWp > 0) || !(g.kWac > 0)) continue; // الفاتورة صغيرة وما في انفيرتر قياسي بيناسب
       const coverage = Math.min(100, Math.round((g.kwAllowed * KWH_PER_KW_MONTH * 100) / kwh));
       options.push(priced({ key: `grid_${phase}`, stype: "grid", phase, kWp: g.kWp, kWac: g.kWac, coverage }, sector));
     }
@@ -62,7 +63,7 @@ const LABEL = {
 export function formatEstimate(e) {
   const lines = [`تقدير المهندس حسب فاتورتك (${e.bill_jd} دينار بالشهر، يعني تقريباً ${e.kwh_month.toLocaleString("en-US")} ك.و.س):`];
   for (const o of e.options) {
-    const size = `${o.kWp} كيلو واط${o.batKWh ? ` مع بطاريات حوالي ${Math.round(o.batKWh)} ك.و.س` : ""}`;
+    const size = `${o.kWp} كيلو واط${o.batKWh ? ` مع بطاريات حوالي ${o.batKWh >= 1 ? Math.round(o.batKWh) : o.batKWh.toFixed(1)} ك.و.س` : ""}`;
     const cover = o.stype === "grid" && o.coverage < 95 ? ` (بيغطي حوالي ${o.coverage}% من استهلاكك، حسب حد الهيئة)` : "";
     const star = o.key === e.best ? " ⭐ الأنسب لفاتورتك" : "";
     lines.push(`• ${LABEL[o.key]}: نظام ${size}${cover}، تقريباً ${jd(o.low)} – ${jd(o.high)} دينار${star}`);

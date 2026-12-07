@@ -223,8 +223,7 @@ ${VOICE}`),
           lead.a.bill_jd = bill_jd;
           if (property) lead.a.property = property;
           const e = estimateFromBill({ ...lead.a, property: lead.a.property || "home" });
-          estimate = e;
-          lead.estimate = { ...e, at: new Date().toISOString() };
+          estimate = e; // بينحفظ بالبطاقة بس إذا وصل الزبون فعلاً
           await log("engineer", "quick_estimate", { lead_id: row.id, bill_jd, property: lead.a.property || "home(افتراضي)", best: e.best });
           return {
             ok: true,
@@ -289,6 +288,7 @@ ${VOICE}`);
     }
 
     const sent = await meta.sendMessage(psid, reply);
+    if (estimate && sent.ok && reply.includes("سألت المهندس")) lead.estimate = { ...estimate, at: new Date().toISOString() };
     await store.insert("messages", { kind: "out", lead_id: row.id, ref: psid, data: { channel: "messenger", text: reply, ok: sent.ok, error: sent.error } });
 
     // المرحلة الجاية
