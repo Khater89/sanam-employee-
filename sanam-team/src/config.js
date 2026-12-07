@@ -16,7 +16,8 @@ export const config = {
   pageId: env.FB_PAGE_ID || "",
   pageToken: env.FB_PAGE_TOKEN || "",
   appSecret: env.FB_APP_SECRET || "",
-  verifyToken: env.FB_VERIFY_TOKEN || "",
+  // كلمة التحقق مش سر (الحماية من توقيع App Secret)، فلها قيمة افتراضية معروفة
+  verifyToken: env.FB_VERIFY_TOKEN || (env.FB_PAGE_ID ? `sanam-${env.FB_PAGE_ID}` : ""),
 
   // سلامة: كل شي بيطلع لبرّا بيمر بالموافقة إلا ردود نور الآمنة
   dryRun: env.DRY_RUN === "true",
