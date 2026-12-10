@@ -204,3 +204,65 @@ test("المهندس وقع بخطأ وقت الإنقاذ: الزبون بيا�
   const [lead] = await store.find("leads", { kind: "lead" });
   assert.equal(lead.status, "needs_owner");
 });
+
+test("كلام بذيء على المسنجر: اعتذار وإنهاء فوري، وما في ردود بعدها", async () => {
+  const { ABUSE_END } = await import("../src/agents/nour.js");
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([]); // ما في أي طلب لـ Claude
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "message", ref: "A1", data: { psid: "A1", mid: "a1", text: "يلعن ابوك شو هالأسعار" } }]);
+  await team.processEvents();
+  await team.ingest([{ kind: "message", ref: "A1", data: { psid: "A1", mid: "a2", text: "رد علي" } }]);
+  await team.processEvents();
+  const sent = meta.calls.filter((c) => c.name === "sendMessage").map((c) => c.args[1]);
+  assert.deepEqual(sent, [ABUSE_END]);
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.ok(lead.data.blocked);
+  assert.equal(lead.status, "lost");
+  assert.equal(client.calls.length, 0);
+});
+
+test("كلام مسيء ما بتلقطه القائمة: نور بتنهي المحادثة بالأداة", async () => {
+  const { ABUSE_END } = await import("../src/agents/nour.js");
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1, reply: () => toolUse(["end_abusive_chat", { reason: "إهانة" }]) },
+    { match: sysHas("وضع المسنجر"), reply: () => text("") },
+  ]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "message", ref: "A2", data: { psid: "A2", mid: "b1", text: "إنتو نصابين ووسخين" } }]);
+  await team.processEvents();
+  assert.deepEqual(meta.calls.filter((c) => c.name === "sendMessage").map((c) => c.args[1]), [ABUSE_END]);
+});
+
+test("تعليق بذيء: بينخفى وما بنرد", async () => {
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const team = makeTeam({ store, meta, client: fakeClaude([]) });
+  await team.ingest([{ kind: "comment", ref: "cx", data: { comment_id: "cx", text: "كس اختك", from: { id: "u", name: "x" } } }]);
+  await team.processEvents();
+  assert.deepEqual(meta.calls.map((c) => c.name), ["hideComment"]);
+});
+
+test("أرقام التواصل بتنبعت بعد الإجابة، مرة وحدة بس", async () => {
+  const { CONTACTS } = await import("../src/agents/nour.js");
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1, reply: () => toolUse(["ask_engineer_estimate", { bill_jd: 80, property: "home" }]) },
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 3 && !p.messages[2].content.includes("شكراً"), reply: () => text("أي خيار بيناسبك؟") },
+    { match: sysHas("وضع المسنجر"), reply: () => text("العفو 🌞") },
+  ]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "message", ref: "C1", data: { psid: "C1", mid: "c1", text: "فاتورتي 80 دينار بكم النظام؟" } }]);
+  await team.processEvents();
+  await team.ingest([{ kind: "message", ref: "C1", data: { psid: "C1", mid: "c2", text: "شكراً" } }]);
+  await team.processEvents();
+  const sent = meta.calls.filter((c) => c.name === "sendMessage").map((c) => c.args[1]);
+  assert.ok(sent[0].includes(CONTACTS));
+  assert.match(sent[0], /0790931706/);
+  assert.match(sent[0], /أحمد الريماوي: 0791463739/);
+  assert.ok(!sent[1].includes(CONTACTS));
+});
