@@ -15,6 +15,21 @@ export const DISCLOSURE = "معك نور من سنام، المساعد الذك
 const INTRO = /معك\s*نور|أنا\s*نور|نور\s*من\s*سنام|المساعد[ةه]?\s*(الذكي|الآلي)/;
 const FALLBACK = "سؤال مهم، بتأكدلك من المهندس وبرجعلك 🌞";
 
+// طلب عبد الرحمن (10 كانون الأول 2026): بعد الإجابة على استفسار الزبون، أرقام التواصل (مرة وحدة لكل زبون)
+export const CONTACTS = `للتواصل معنا:
+📞 0790931706 اتصال وواتساب
+💬 0790619770 واتساب
+👷 المهندس أحمد الريماوي: 0791463739 اتصال`;
+
+// طلب عبد الرحمن (10 كانون الأول 2026): كلام بذيء ← اعتذار وإنهاء المحادثة فوراً، وما في ردود بعدها
+export const ABUSE_END = "نعتذر، ما بنقدر نكمّل المحادثة بهالأسلوب. نتمنالك يوم طيب.";
+const B = (w) => `(?<![\\p{L}])(?:${w})(?![\\p{L}])`;
+const ABUSE = new RegExp([
+  B("كس|كسم|كسمك|كسختك|كس\\s*اختك|كس\\s*امك|طيز|طيزك|زب|زبي|زبر|منيك|منيوك|نيك|نيكك|انيك|بنيك|شرموط|شرموطة|شراميط|قحبة|قحاب|عرص|معرص|خول|لوطي|ابن\\s*الشرموطة|ابن\\s*القحبة|يلعن\\s*(?:ابوك|أبوك|امك|أمك|دينك|اختك|أختك)|تفو|خرا|خرى"),
+  "\\b(?:fuck\\w*|shit|bitch\\w*|asshole|motherfucker|dick|pussy)\\b",
+].join("|"), "iu");
+export const isAbusive = (t) => ABUSE.test(String(t || ""));
+
 // قواعد الكلام مع الزبون. بتنحط بتعليمات التعليقات والمسنجر.
 const VOICE = `قواعد الكلام مع الزبون (أهم من أي مثال بالملفات):
 - كل كلمة بتكتبيها بتوصل للزبون حرفياً. ممنوع عناوين زي "الرد للزبون:" وممنوع ملاحظات داخلية زي "ملاحظة لك" أو "سجّلت ببطاقة الزبون". التسجيل بالأدوات بس.
@@ -78,6 +93,12 @@ export function makeNour({ store, meta, log, client, engineer = null, today = ()
     const c = ev.data;
     const existing = await store.find("leads", { ref: `c:${c.comment_id}` }, { limit: 1 });
     if (existing.length) return { skipped: "handled" };
+    if (isAbusive(c.text)) {
+      // تعليق بذيء: بينخفى (ما بينحذف) وما بنرد عليه
+      const h = await meta.hideComment(c.comment_id);
+      await log("nour", "hide_abusive", { comment_id: c.comment_id, ok: h.ok, error: h.error });
+      return { type: "spam", hidden: h.ok };
+    }
 
     const ask = await askJSON({
       client,
@@ -162,6 +183,13 @@ ${VOICE}`),
       note(row.data, "nour", "الزبون بعت صورة (فاتورة أو سطح؟). عبد الرحمن يشوفها.");
     }
 
+    // محادثة انتهت بسبب كلام بذيء: ما في ردود بعدها
+    if (row.data.blocked) {
+      await log("nour", "blocked_ignore", { lead_id: row.id });
+      return { lead_id: row.id, stage: row.status, blocked: true };
+    }
+    if (isAbusive(incoming)) return endAbusive(row, psid, "كلام بذيء بالرسالة");
+
     const history = await store.find("messages", { lead_id: row.id }, { desc: true, limit: 20 });
     const firstReply = !history.some((m) => m.kind === "out");
     const messages = toTurns(history.reverse());
@@ -170,6 +198,7 @@ ${VOICE}`),
     let handoff = null;
     let escalate = null;
     let done = null;
+    let abusive = null;
     let estimate = null;
     const asked = [];
     const tools = [
@@ -251,6 +280,15 @@ ${VOICE}`),
         },
       },
       {
+        name: "end_abusive_chat",
+        description: "إذا الزبون استعمل كلام بذيء أو مسيء أو شتايم: استعمليها فوراً. النظام بيعتذر وبينهي المحادثة وما بيرد عليه بعدها. ما تكتبي إشي ثاني.",
+        input_schema: { type: "object", additionalProperties: false, required: ["reason"], properties: { reason: { type: "string" } } },
+        run: ({ reason }) => {
+          abusive = reason;
+          return { ok: true, say: "خلص، ما تكتبي إشي." };
+        },
+      },
+      {
         name: "all_answered",
         description: "لما تكوني جاوبتي كل أسئلة الزبون وما ضل عنده استفسار (أو حوّلتيه للواتساب). بنكتب تحت تعليقه العام إنه انجاوب على الخاص.",
         input_schema: { type: "object", additionalProperties: false, required: ["summary"], properties: { summary: { type: "string" } } },
@@ -272,6 +310,7 @@ ${lead.estimate ? `المهندس عطى الزبون تقدير قبل (فات�
 ${VOICE}`);
 
     let res = await runAgent({ agent: "nour", system: sys, messages, tools, effort: "low", maxTurns: 5, client });
+    if (abusive) return endAbusive(row, psid, abusive);
     const polish = (r) => {
       let t = cleanReply(r.text);
       if (r.stop === "max_tokens") t = "";
@@ -328,7 +367,13 @@ ${VOICE}`);
       note(lead, "engineer", `تقدير سريع من فاتورة ${estimate.bill_jd} د.أ: ${estimate.options.map((o) => `${o.key} ${o.kWp}kWp ${o.low}-${o.high}`).join("، ")}`);
     }
 
+    // بعد الإجابة على استفسار الزبون: أرقام التواصل، مرة وحدة
+    const answered = reply !== FALLBACK && (done || handoff || estimate || asked.length);
+    const withContacts = answered && !lead.contacts_sent && !escalate;
+    if (withContacts) reply = `${reply}\n\n${CONTACTS}`;
+
     const sent = await meta.sendMessage(psid, reply);
+    if (withContacts && sent.ok) lead.contacts_sent = new Date().toISOString();
     if (estimate && sent.ok && reply.includes("سألت المهندس")) lead.estimate = { ...estimate, at: new Date().toISOString() };
     await store.insert("messages", { kind: "out", lead_id: row.id, ref: psid, data: { channel: "messenger", text: reply, ok: sent.ok, error: sent.error } });
 
@@ -357,6 +402,17 @@ ${VOICE}`);
     row = await store.update("leads", row.id, { status: stage, data: lead });
     await log("nour", "messenger_reply", { lead_id: row.id, stage, sent: sent.ok, error: sent.error, handoff: !!handoff, escalate: !!escalate, done: !!done }, res.usage);
     return { lead_id: row.id, stage, reply, sent: sent.ok, escalate, handoff, done };
+  }
+
+  async function endAbusive(row, psid, reason) {
+    const lead = row.data;
+    const sent = await meta.sendMessage(psid, ABUSE_END);
+    await store.insert("messages", { kind: "out", lead_id: row.id, ref: psid, data: { channel: "messenger", text: ABUSE_END, ok: sent.ok, error: sent.error } });
+    lead.blocked = { at: new Date().toISOString(), reason };
+    note(lead, "nour", `انتهت المحادثة بسبب كلام بذيء (${reason}). ما في ردود بعدها.`);
+    const updated = await store.update("leads", row.id, { status: "lost", data: lead });
+    await log("nour", "abusive_end", { lead_id: row.id, sent: sent.ok, reason });
+    return { lead_id: updated.id, stage: "lost", blocked: true, reply: ABUSE_END, sent: sent.ok };
   }
 
   return { onComment, onMessage };
