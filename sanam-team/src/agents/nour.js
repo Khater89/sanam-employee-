@@ -332,6 +332,7 @@ ${VOICE}`);
         agent: "nour", system: sys, client, tools, effort: "low", maxTurns: 3,
         messages: [...messages, { role: "assistant", content: reply || "…" }, { role: "user", content: `[ملاحظة داخلية، مش من الزبون] ردك انرفض: ${bad.join("، ")}. اكتبيه من جديد بدونها.` }],
       });
+      if (abusive) return endAbusive(row, psid, abusive);
       reply = polish(res);
       bad = check(reply, "private", priceCtx());
       // نور علقت مرتين: ما بنخلّي الزبون يستنى. المهندس بيجاوب على رسالته فعلاً.
