@@ -152,7 +152,7 @@ test("وسام: نور بتعيد أرقام المهندس بدون ما تنر
     { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1, reply: () => toolUse(["ask_engineer_estimate", { bill_jd: 50, property: "home" }]) },
     { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 3, reply: () => text("هاي خيارات المهندس. اشتراكك سنغل فيز ولا 3 فاز؟") },
     // الرسالة الثانية: نور بتعيد سعر السنغل من التقدير (مسموح)
-    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 3 && p.messages[2].content.includes("سنجل"), reply: () => text("تمام 👍 خيار السنغل فيز (5.4 كيلو) تقريباً 1,950 – 3,050 دينار، وهو الأنسب إلك.") },
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 3 && p.messages[2].content.includes("سنجل"), reply: () => text("تمام 👍 خيار السنغل فيز (4.8 كيلو) تقريباً 1,800 – 2,800 دينار، وهو الأنسب إلك.") },
   ]);
   const team = makeTeam({ store, meta, client });
   await team.ingest([{ kind: "message", ref: "W1", data: { psid: "W1", mid: "w1", text: "الفاتورة 50 دينار" } }]);
@@ -160,7 +160,7 @@ test("وسام: نور بتعيد أرقام المهندس بدون ما تنر
   await team.ingest([{ kind: "message", ref: "W1", data: { psid: "W1", mid: "w2", text: "نعم كامل وسنجل فيز" } }]);
   await team.processEvents();
   const msgs = meta.calls.filter((c) => c.name === "sendMessage").map((c) => c.args[1]);
-  assert.match(msgs[1], /1,950 – 3,050 دينار/);
+  assert.match(msgs[1], /1,800 – 2,800 دينار/);
   const [lead] = await store.find("leads", { kind: "lead" });
   assert.notEqual(lead.status, "needs_owner");
 });
@@ -265,4 +265,55 @@ test("أرقام التواصل بتنبعت بعد الإجابة، مرة وح
   assert.match(sent[0], /0790931706/);
   assert.match(sent[0], /أحمد الريماوي: 0791463739/);
   assert.ok(!sent[1].includes(CONTACTS));
+});
+
+// زبون الـ 3 شقق (14 كانون الأول 2026): الحجم على قد الاستهلاك، لكل عداد والمجموع، والتنبيه مرة وحدة
+test("المهندس: 30 دينار = 450 ك.و.س، نفس الحجم للسنغل والـ 3 فاز، وما بيتكبّر فوق الاستهلاك", async () => {
+  const { estimateFromBill } = await import("../src/engine/estimate.js");
+  const e = estimateFromBill({ bill_jd: 30, property: "home" });
+  assert.equal(e.kwh_month, 450);
+  const g1 = e.options.find((o) => o.key === "grid_1ph"), g3 = e.options.find((o) => o.key === "grid_3ph");
+  assert.equal(g1.kWp, 3.6);
+  assert.equal(g3.kWp, 3.6);
+  // الحجم ما بيزيد عن لوح واحد فوق اللي بيغطي 100% من الاستهلاك
+  for (const bill of [30, 50, 80, 200]) {
+    const x = estimateFromBill({ bill_jd: bill, property: "home" });
+    for (const o of x.options.filter((o) => o.stype === "grid")) assert.ok(o.kWp <= (x.kwh_month * 12) / 1650 + 0.6, `${bill}: ${o.kWp}`);
+  }
+});
+
+test("المهندس: أكتر من عداد، السعر لكل عداد والمجموع", async () => {
+  const { estimateFromBill, formatEstimate } = await import("../src/engine/estimate.js");
+  const e = estimateFromBill({ bill_jd: 30, property: "home", units: 3 });
+  assert.equal(e.units, 3);
+  const txt = formatEstimate(e);
+  assert.match(txt, /3 عدادات/);
+  const g1 = e.options.find((o) => o.key === "grid_1ph");
+  assert.ok(txt.includes((g1.low * 3).toLocaleString("en-US")));
+  assert.match(txt, /مش مدعوم/);
+  assert.equal(txt.match(/غير ملزمة/g).length, 1);
+  assert.doesNotMatch(formatEstimate(estimateFromBill({ bill_jd: 30, property: "home" })), /عدادات|المجموع/);
+});
+
+test("نور: جملة غير ملزمة ما بتتكرر، و3 شقق بتوصل المهندس كعدد عدادات", async () => {
+  const { dropDisclaimer } = await import("../src/agents/nour.js");
+  assert.equal(dropDisclaimer("هاي أسعار تقريبية وغير ملزمة.\nأي خيار بيناسبك؟"), "أي خيار بيناسبك؟");
+  assert.equal(dropDisclaimer("هاي الأسعار تقريبية وغير ملزمة. اشتراكك سنغل فيز ولا 3 فاز؟"), "اشتراكك سنغل فيز ولا 3 فاز؟");
+  assert.equal(dropDisclaimer("الأسعار تقريبية وغير ملزمة! كمّل على الواتساب: https://wa.me/962790931706"), "كمّل على الواتساب: https://wa.me/962790931706");
+  const store = memoryStore();
+  const meta = fakeMeta();
+  const client = fakeClaude([
+    { match: (p) => sysHas("وضع المسنجر")(p) && p.messages.length === 1, reply: () => toolUse(["ask_engineer_estimate", { bill_jd: 30, property: "home", units: 3 }]) },
+    { match: sysHas("وضع المسنجر"), reply: () => text("أهلاً، معك نور من سنام، المساعد الذكي 🌞\nهاي الأسعار تقريبية وغير ملزمة، والسعر النهائي بيتحدد بعد الكشف.\nأي خيار بيناسبك أكثر؟") },
+  ]);
+  const team = makeTeam({ store, meta, client });
+  await team.ingest([{ kind: "message", ref: "P30", data: { psid: "P30", mid: "u1", text: "عندي 3 شقق، كل وحدة فاتورتها 30 دينار" } }]);
+  await team.processEvents();
+  const sent = meta.calls.find((c) => c.name === "sendMessage").args[1];
+  assert.match(sent, /3 عدادات/);
+  assert.equal(sent.match(/غير ملزمة/g).length, 1);
+  assert.match(sent, /أي خيار بيناسبك/);
+  const [lead] = await store.find("leads", { kind: "lead" });
+  assert.equal(lead.data.a.units, 3);
+  assert.equal(lead.data.estimate.units, 3);
 });

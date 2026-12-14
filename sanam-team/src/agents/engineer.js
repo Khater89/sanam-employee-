@@ -85,7 +85,7 @@ export function makeEngineer({ store, log, client, fetchImpl = fetch }) {
     const res = await runAgent({
       agent: "engineer",
       client,
-      system: systemFor("المهندس المصمم", ["engineer", "sanam-profile", "lead-card"],
+      system: systemFor("المهندس المصمم", ["engineer", "engineer-quick", "sanam-profile", "lead-card"],
         `الموقع: ${site.city} (${site.lat}, ${site.lon}). فئة التعرفة: ${sector}.
 صمّم باستخدام الأدوات (هي محرّك أداة سنام نفسه). لا تخمّن أرقام الهيئة من عندك. احفظ بـ save_design بالآخر.`),
       messages: [{ role: "user", content: `بطاقة الزبون (القسم أ):\n${JSON.stringify(a, null, 1)}` }],
@@ -144,14 +144,14 @@ export function makeEngineer({ store, log, client, fetchImpl = fetch }) {
       {
         name: "estimate_options",
         description: "خيارات الأنظمة من الفاتورة بالدينار (للحجم والمقارنة بين الخيارات). الأسعار ما بتكتبها بجوابك: نور بتبعتها بأداتها.",
-        input_schema: { type: "object", additionalProperties: false, required: ["bill_jd"], properties: { bill_jd: { type: "number" }, property: { type: "string" } } },
-        run: (i) => estimateFromBill({ ...a, bill_jd: i.bill_jd, property: i.property || a.property || "home" }),
+        input_schema: { type: "object", additionalProperties: false, required: ["bill_jd"], properties: { bill_jd: { type: "number" }, property: { type: "string" }, units: { type: "integer", description: "عدد العدادات، والفاتورة لكل عداد" } } },
+        run: (i) => estimateFromBill({ ...a, bill_jd: i.bill_jd, units: i.units ?? a.units, property: i.property || a.property || "home" }),
       },
     ];
     const res = await runAgent({
       agent: "engineer",
       client,
-      system: systemFor("المهندس المصمم (وضع الجواب على أسئلة الزبائن عن طريق نور)", ["engineer", "nour-knowledge", "sanam-profile"],
+      system: systemFor("المهندس المصمم (وضع الجواب على أسئلة الزبائن عن طريق نور)", ["engineer", "engineer-quick", "nour-knowledge", "sanam-profile"],
         `نور (موظفة الردود) بتسألك سؤال زبون. جاوب فوراً وبشكل مباشر، وهي رح توصّل جوابك للزبون.
 - جاوب بجمل قصيرة وبسيطة بلهجة أردنية محترمة، 2 لـ 5 جمل. الجواب نفسه، بدون مقدمات وبدون تحية.
 - استعمل الأدوات للأرقام الفنية (الحجم، الإنتاج، حدود الهيئة). لا تخمّن أرقام الهيئة من عندك، وإذا المعلومة مش بالملفات احكي إنها بتتأكد بالكشف أو حسب آخر تعليمات.

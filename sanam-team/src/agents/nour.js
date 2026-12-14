@@ -58,6 +58,18 @@ const COMMENT_SCHEMA = {
 const SAFE_PRIVATE = (name) =>
   `أهلاً ${name || ""}، ${DISCLOSURE}\nتفضل، شو استفسارك؟ وإذا بتفكر بنظام طاقة شمسية، احكيلي النظام لبيت ولا مزرعة ولا مصنع أو محل؟`.replace(" ،", "،");
 
+// التقدير فيه جملة "تقريبية وغير ملزمة"، فما بنعيدها بكلام نور (كانت تطلع مرتين)
+export function dropDisclaimer(text) {
+  const DISC = /غير\s*ملزم|أسعار\s*تقريبي|الأسعار\s*تقريبي|السعر\s*النهائي\s*بيتحدد/;
+  // بنشيل الجملة نفسها بس، مش السطر كله: السؤال أو رابط الواتساب اللي بعدها بيضل
+  return (text || "")
+    .split("\n")
+    .map((l) => (DISC.test(l) ? l.split(/(?<=[.!؟?])\s+/).filter((x) => !DISC.test(x)).join(" ") : l))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 // بيشيل أي شي داخلي ممكن يتسرّب للزبون: عنوان "الرد للزبون:"، وكل اللي بعد "---" أو "ملاحظة لك"
 export function cleanReply(text) {
   if (!text) return "";
@@ -263,11 +275,13 @@ ${VOICE}`),
           properties: {
             bill_jd: { type: "number", description: "الفاتورة الشهرية بالدينار" },
             property: { type: "string", enum: ["home", "farm", "industrial", "commercial"], description: "إذا معروف" },
+            units: { type: "integer", description: "عدد الشقق/العدادات إذا الزبون بده نظام لأكتر من وحدة. bill_jd وقتها فاتورة كل وحدة لحالها (مش المجموع). إذا الزبون عطى مجموع الفواتير، اقسميه على العدد." },
           },
         },
-        run: async ({ bill_jd, property }) => {
+        run: async ({ bill_jd, property, units }) => {
           lead.a.bill_jd = bill_jd;
           if (property) lead.a.property = property;
+          if (units >= 1) lead.a.units = units;
           const e = estimateFromBill({ ...lead.a, property: lead.a.property || "home" });
           estimate = e; // بينحفظ بالبطاقة بس إذا وصل الزبون فعلاً
           await log("engineer", "quick_estimate", { lead_id: row.id, bill_jd, property: lead.a.property || "home(افتراضي)", best: e.best });
@@ -275,7 +289,7 @@ ${VOICE}`),
             ok: true,
             options: e.options.map((o) => ({ option: o.key, kwp: o.kWp, battery_kwh: o.batKWh, approx_jd: `${o.low}-${o.high}` })),
             best: e.best,
-            say: "التقدير رح ينحط برسالتك تلقائياً. ما تعيدي الأرقام. اكتبي جملة قصيرة بعده: إنها أسعار تقريبية، وإذا بده عرض مكتوب دقيق بيكمّل مع المهندس على الواتساب، أو اسأليه أي خيار بيناسبه.",
+            say: "التقدير رح ينحط برسالتك تلقائياً، ومعه جملة إنه تقريبي وغير ملزم. ما تعيدي الأرقام وما تعيدي جملة إنه تقريبي. اكتبي جملة قصيرة بعده: إذا بده عرض مكتوب دقيق بيكمّل مع المهندس، أو اسأليه أي خيار بيناسبه.",
           };
         },
       },
@@ -322,8 +336,12 @@ ${VOICE}`);
     let reply = polish(res);
     // الأسعار اللي مسموح نور تعيدها: بس أرقام تقدير المهندس
     const priceCtx = () => {
-      const opts = [...(lead.estimate?.options || []), ...(estimate?.options || [])];
-      return { today: today(), allowedPrices: opts.flatMap((o) => [o.low, o.high, o.typical]) };
+      const ests = [lead.estimate, estimate].filter(Boolean);
+      const prices = ests.flatMap((e) => (e.options || []).flatMap((o) => {
+        const p = [o.low, o.high, o.typical];
+        return e.units > 1 ? [...p, ...p.map((x) => x * e.units)] : p; // مجموع العدادات كمان من التقدير
+      }));
+      return { today: today(), allowedPrices: prices };
     };
     let bad = check(reply, "private", priceCtx());
     if (bad.length) {
@@ -364,7 +382,7 @@ ${VOICE}`);
     // تقدير المهندس: نص ثابت من محرّك الأسعار، بينحط قبل كلام نور (ونور ما بتكتب أرقام من عندها)
     if (estimate && reply !== FALLBACK) {
       const intro = firstReply ? `أهلاً فيك، ${DISCLOSURE}\n` : "";
-      reply = `${intro}سألت المهندس، وهاد تقديره 👇\n\n${formatEstimate(estimate)}\n\n${dropIntro(reply)}`;
+      reply = `${intro}سألت المهندس، وهاد تقديره 👇\n\n${formatEstimate(estimate)}\n\n${dropDisclaimer(dropIntro(reply))}`.trim();
       note(lead, "engineer", `تقدير سريع من فاتورة ${estimate.bill_jd} د.أ: ${estimate.options.map((o) => `${o.key} ${o.kWp}kWp ${o.low}-${o.high}`).join("، ")}`);
     }
 
