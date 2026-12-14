@@ -298,6 +298,8 @@ test("المهندس: أكتر من عداد، السعر لكل عداد وال
 test("نور: جملة غير ملزمة ما بتتكرر، و3 شقق بتوصل المهندس كعدد عدادات", async () => {
   const { dropDisclaimer } = await import("../src/agents/nour.js");
   assert.equal(dropDisclaimer("هاي أسعار تقريبية وغير ملزمة.\nأي خيار بيناسبك؟"), "أي خيار بيناسبك؟");
+  assert.equal(dropDisclaimer("هاي الأسعار تقريبية وغير ملزمة. اشتراكك سنغل فيز ولا 3 فاز؟"), "اشتراكك سنغل فيز ولا 3 فاز؟");
+  assert.equal(dropDisclaimer("الأسعار تقريبية وغير ملزمة! كمّل على الواتساب: https://wa.me/962790931706"), "كمّل على الواتساب: https://wa.me/962790931706");
   const store = memoryStore();
   const meta = fakeMeta();
   const client = fakeClaude([
