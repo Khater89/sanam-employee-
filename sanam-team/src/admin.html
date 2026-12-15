@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>غرفة فريق سنام</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink-green:#0F4D1A; --leaf:#5A7A26; --sprout:#3B7D27; --amber:#FFB81C; --sun:#DAA71E;
+  --bg:#F1F4EC; --paper:#FFFFFF; --text:#1B2416; --mute:#5E6B57; --line:#D6DDCC; --frame:#C3CCB8;
+  --cell:#123F1B; --cell-2:#0C3214; --on-cell:#EAF2E2; --on-cell-mute:#A9C29B;
+  --bad:#A3321F; --bad-bg:#FBEAE6; --ok-bg:#E6F0DE; --amber-bg:#FFF3D6; --amber-ink:#5A4100;
+  --radius-s:6px; --radius-m:10px;
+  --f-ui:"Readex Pro",Tahoma,system-ui,sans-serif; --f-kufi:"Reem Kufi","Readex Pro",Tahoma,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0D1A10; --paper:#14241A; --text:#E4ECDD; --mute:#9AAE90; --line:#26392B; --frame:#2F4634;
+  --cell:#0B2C12; --cell-2:#082109; --on-cell:#E4ECDD; --on-cell-mute:#8FAA82;
+  --bad:#F08A72; --bad-bg:#3A1A13; --ok-bg:#1C3220; --amber-bg:#3A2D08; --amber-ink:#FFD877;
+  --leaf:#8DB35A; --sprout:#7DBB5E; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0D1A10; --paper:#14241A; --text:#E4ECDD; --mute:#9AAE90; --line:#26392B; --frame:#2F4634;
+  --cell:#0B2C12; --cell-2:#082109; --on-cell:#E4ECDD; --on-cell-mute:#8FAA82;
+  --bad:#F08A72; --bad-bg:#3A1A13; --ok-bg:#1C3220; --amber-bg:#3A2D08; --amber-ink:#FFD877;
+  --leaf:#8DB35A; --sprout:#7DBB5E; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.7 var(--f-ui);}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--sprout)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- الشريط العلوي ---------- */
+.top{background:var(--ink-green);color:#F4F8EF;padding:14px 16px 0}
+.top-in{max-width:1180px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.mark{display:flex;align-items:baseline;gap:10px}
+.mark b{font:700 30px/1 var(--f-kufi);letter-spacing:0}
+.mark span{font-size:14px;color:#BFD3B1}
+.mode{font-size:12.5px;padding:3px 10px;border-radius:99px;background:rgba(255,184,28,.16);color:#FFD877;border:1px solid rgba(255,184,28,.35)}
+.mode.live{background:rgba(255,255,255,.08);color:#CFE0C3;border-color:rgba(255,255,255,.18)}
+.top .grow{flex:1}
+.top .today{font-size:13px;color:#BFD3B1}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:var(--radius-s);padding:7px 14px;cursor:pointer;min-height:38px;font-weight:500}
+.btn:hover{border-color:var(--leaf)}
+.btn:disabled{opacity:.55;cursor:progress}
+.btn.go{background:var(--amber);border-color:var(--amber);color:#2A1E00;font-weight:600}
+.btn.go:hover{background:#F2AA0C}
+.btn.quiet{background:transparent}
+.btn.no{color:var(--bad);background:transparent}
+.btn.no:hover{border-color:var(--bad)}
+.top .btn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.2);color:#F4F8EF}
+.top .btn:hover{background:rgba(255,255,255,.14)}
+
+/* ---------- سلسلة الخلايا: مسار الزبون ---------- */
+.string-wrap{max-width:1180px;margin:14px auto 0;overflow-x:auto;scrollbar-width:thin;padding-bottom:16px}
+.string{display:grid;grid-template-columns:repeat(8,minmax(104px,1fr));gap:3px;padding:3px;background:var(--frame);border-radius:4px;min-width:860px}
+.cell{position:relative;border:0;border-radius:2px;cursor:pointer;text-align:start;padding:10px 12px 9px;min-height:104px;color:var(--on-cell);
+  background-color:var(--cell);
+  background-image:
+    repeating-linear-gradient(90deg,transparent 0 calc(33.333% - 1px),rgba(214,228,205,.16) calc(33.333% - 1px) 33.333%),
+    repeating-linear-gradient(0deg,transparent 0 7px,rgba(214,228,205,.045) 7px 8px),
+    linear-gradient(160deg,var(--cell),var(--cell-2));
+  display:flex;flex-direction:column;justify-content:space-between}
+.cell .n{font:700 34px/1 var(--f-kufi)}
+.cell .s{font-size:13px;line-height:1.35;font-weight:500}
+.cell .w{font-size:11.5px;color:var(--on-cell-mute)}
+.cell.yours .n{color:var(--amber)}
+.cell.empty .n{color:var(--on-cell-mute);opacity:.6}
+.cell[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--amber)}
+.string-side{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chip{border:1px solid rgba(255,255,255,.25);background:transparent;color:#E4EEDB;border-radius:99px;padding:4px 12px;font-size:13px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:#2A1E00}
+.chip.alert{border-color:rgba(255,184,28,.6);color:#FFD877}
+
+/* ---------- الصفحة ---------- */
+main{max-width:1180px;margin:auto;padding:22px 16px 60px;display:grid;gap:28px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
+.col{display:grid;gap:28px;min-width:0}
+.full{grid-column:1/-1}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+h2{font:600 19px/1.3 var(--f-ui);margin:0 0 4px;display:flex;align-items:baseline;gap:10px}
+h2 .count{font:700 15px/1 var(--f-kufi);color:var(--mute)}
+.lede{color:var(--mute);font-size:13.5px;margin:0 0 12px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-m)}
+.empty-note{color:var(--mute);padding:18px;font-size:14px}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+
+/* ---------- الموافقات ---------- */
+.decision{background:var(--paper);border:1px solid var(--line);border-inline-start:4px solid var(--amber);border-radius:var(--radius-m);padding:16px 18px;margin-bottom:14px}
+.decision h3{margin:0 0 2px;font-size:16.5px;font-weight:600}
+.decision .meta{color:var(--mute);font-size:13px}
+.price-row{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:flex-end;margin:14px 0 6px}
+.price{font:700 38px/1 var(--f-kufi)}
+.price small{font:500 15px var(--f-ui);color:var(--mute);margin-inline-start:4px}
+.facts{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px}
+.facts b{font-weight:600}
+.range{position:relative;height:34px;margin:14px 0 4px}
+.range .bar{position:absolute;inset-inline:0;top:13px;height:8px;border-radius:99px;background:var(--ok-bg);border:1px solid var(--line)}
+.range .typ{position:absolute;top:9px;width:2px;height:16px;background:var(--leaf)}
+.range .pin{position:absolute;top:4px;width:14px;height:26px;margin-inline-start:-7px;border-radius:4px;background:var(--amber);border:2px solid var(--paper);box-shadow:0 0 0 1px var(--sun)}
+.range-l{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:500;font-size:14px;color:var(--sprout);padding:4px 0}
+.quote-text{white-space:pre-wrap;background:var(--bg);border-radius:var(--radius-s);padding:12px 14px;margin:8px 0 0;font-size:14px;line-height:1.9}
+.sources{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.sources li{font-size:13.5px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-s)}
+.sources .d{color:var(--mute);font-size:12px}
+.kb-diff{display:grid;gap:8px;margin-top:10px}
+.kb-diff .lbl{font-size:12.5px;color:var(--mute);margin-bottom:2px}
+.kb-diff .old{white-space:pre-wrap;background:var(--bg);border-radius:var(--radius-s);padding:10px 12px;font-size:13.5px;line-height:1.8;text-decoration:line-through;text-decoration-color:rgba(160,40,40,.55);color:var(--mute)}
+.kb-diff textarea{width:100%;min-height:110px;resize:vertical;line-height:1.8;border:1px solid var(--line);border-radius:var(--radius-s);padding:10px;background:var(--paper);border-inline-start:3px solid var(--leaf)}
+.owner-note{background:var(--amber-bg);color:var(--amber-ink);border-radius:var(--radius-s);padding:8px 12px;font-size:13.5px;margin-top:10px}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.field{border:1px solid var(--line);background:var(--paper);border-radius:var(--radius-s);padding:7px 10px;min-height:38px}
+.field:focus{border-color:var(--leaf)}
+.act .field.note{flex:1 1 220px}
+.act .field.p{width:150px}
+.post{border:1px solid var(--line);border-radius:var(--radius-s);padding:10px 12px;margin-top:10px}
+.post .when{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin-bottom:6px;flex-wrap:wrap}
+.post .when b{color:var(--text);font-weight:600}
+.post textarea{width:100%;min-height:150px;resize:vertical;line-height:1.85;border:1px solid var(--line);border-radius:var(--radius-s);padding:10px;background:var(--bg)}
+.post .idea{font-size:13px;color:var(--mute);margin-top:6px}
+.post .save{margin-top:6px}
+
+/* ---------- المهام ---------- */
+.task{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.task .t{flex:1;min-width:0}
+.task .t b{font-weight:500;display:block}
+.task .due{font-size:12.5px;color:var(--mute)}
+.task .due.late{color:var(--bad)}
+.task .acts{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ---------- الزبائن ---------- */
+.leads-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.search{width:min(260px,100%)}
+.lead{display:grid;grid-template-columns:52px minmax(0,1.2fr) 150px 110px minmax(0,1fr);gap:4px 14px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer;background:transparent;border-inline:0;border-top:0;width:100%;text-align:start}
+.lead:last-child{border-bottom:0}
+.lead:hover{background:var(--bg)}
+.lead .id{font:700 15px var(--f-kufi);color:var(--mute)}
+.lead .nm{font-weight:600;display:flex;gap:8px;align-items:center;min-width:0}
+.lead .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lead .sub{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lead .sz{font-size:14px;line-height:1.45}
+.prio{width:9px;height:9px;border-radius:50%;flex:none;background:var(--line)}
+.prio.high{background:var(--amber);box-shadow:0 0 0 3px var(--amber-bg)}
+.prio.normal{background:var(--leaf)}
+.stage{display:inline-block;font-size:12.5px;padding:2px 10px;border-radius:99px;background:var(--ok-bg);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stage.yours{background:var(--amber-bg);color:var(--amber-ink);font-weight:600}
+.stage.lost{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.flag{grid-column:2/-1;font-size:13px;color:var(--bad)}
+@media (max-width:680px){
+  .lead{grid-template-columns:40px minmax(0,1fr);padding:12px}
+  .lead .sz,.lead .st,.lead .sub,.flag{grid-column:2}
+  .lead .sz{font-size:13px;color:var(--mute)}
+  .lead .sz br{display:none}
+  .lead .sz bdi{margin-inline-end:12px}
+}
+
+/* ---------- الفريق ---------- */
+.team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.member{padding:11px 14px}
+.member:nth-child(odd){border-inline-end:1px solid var(--line)}
+.member b{font-weight:600;font-size:14.5px}
+.member .r{font-size:12.5px;color:var(--mute);line-height:1.5}
+.member .last{font-size:12.5px;margin-top:4px}
+.member .last.err{color:var(--bad)}
+.feed{list-style:none;margin:0;padding:6px 0}
+.feed li{display:flex;gap:10px;padding:7px 14px;font-size:13.5px;align-items:baseline}
+.feed .who{font-weight:600;min-width:64px}
+.feed .what{flex:1;min-width:0}
+.feed .when{font-size:12px;color:var(--mute);white-space:nowrap}
+.feed li.err .what{color:var(--bad)}
+.feed a{cursor:pointer}
+
+/* ---------- البوستات والتقرير ---------- */
+.posts{display:grid;gap:0}
+.prow{padding:12px 14px;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow .h{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.prow .h b{color:var(--text);font-weight:600}
+.prow p{margin:6px 0 0;white-space:pre-wrap;font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.prow.open p{display:block}
+.pstat{font-size:12px;padding:1px 9px;border-radius:99px;background:var(--ok-bg);color:var(--text)}
+.pstat.failed{background:var(--bad-bg);color:var(--bad)}
+.pstat.pending{background:var(--amber-bg);color:var(--amber-ink)}
+.report{white-space:pre-wrap;padding:14px 16px;margin:0;font:inherit;font-size:14px;line-height:1.9}
+
+/* ---------- بطاقة الزبون ---------- */
+dialog.sheet{margin:0;margin-inline-start:auto;height:100%;max-height:100%;width:min(560px,100%);max-width:100%;border:0;padding:0;background:var(--paper);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+dialog.sheet::backdrop{background:rgba(9,22,11,.45)}
+@media (prefers-reduced-motion:no-preference){dialog.sheet[open]{animation:slide .22s ease-out}}
+@keyframes slide{from{transform:translateX(-24px);opacity:.4}to{transform:none;opacity:1}}
+.sheet-h{position:sticky;top:0;background:var(--ink-green);color:#F4F8EF;padding:14px 18px;display:flex;gap:12px;align-items:flex-start;z-index:1}
+.sheet-h h3{margin:0;font-size:18px;font-weight:600}
+.sheet-h .s{font-size:13px;color:#BFD3B1}
+.sheet-h .x{margin-inline-start:auto;background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:var(--radius-s);width:38px;height:38px;cursor:pointer;font-size:18px;line-height:1}
+.sheet-b{padding:4px 18px 30px}
+.sec{padding:16px 0;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h4{margin:0 0 8px;font-size:15px;font-weight:600;display:flex;gap:8px;align-items:baseline}
+.sec h4 .by{font-size:12.5px;font-weight:400;color:var(--mute)}
+.kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:4px 14px;margin:0;font-size:14px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.stage-acts{display:flex;flex-wrap:wrap;gap:8px}
+.timeline{list-style:none;margin:0;padding:0;border-inline-start:2px solid var(--line)}
+.timeline li{position:relative;padding:4px 14px 10px;font-size:13.5px}
+.timeline li::before{content:"";position:absolute;inset-inline-start:-6px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--leaf)}
+.timeline .w{font-size:12px;color:var(--mute)}
+.chat{display:grid;gap:8px}
+.bub{max-width:86%;padding:8px 12px;border-radius:12px;font-size:14px;white-space:pre-wrap;line-height:1.75}
+.bub.in{background:var(--bg);justify-self:start;border-start-start-radius:4px}
+.bub.out{background:var(--ok-bg);justify-self:end;border-start-end-radius:4px}
+.bub.err{outline:1px dashed var(--bad)}
+.bub .w{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
+
+/* ---------- الدخول ---------- */
+.login{min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--ink-green)}
+.login form{width:min(380px,100%);background:var(--paper);border-radius:var(--radius-m);padding:26px 24px}
+.login b{font:700 34px/1 var(--f-kufi);color:var(--ink-green)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .login b{color:var(--sprout)}}
+.login p{color:var(--mute);margin:8px 0 18px;font-size:14px}
+.login label{display:block;font-size:13.5px;margin-bottom:6px;font-weight:500}
+.login .field{width:100%}
+.login .btn{width:100%;margin-top:12px}
+.login .err{color:var(--bad);font-size:13.5px;margin-top:8px}
+
+/* ---------- شو لازم تعمل هلأ ---------- */
+.now{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-m);overflow:hidden}
+.now-h{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.now-h h2{margin:0}
+.todo{display:flex;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+.todo:last-child{border-bottom:0}
+.todo .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--amber)}
+.todo.setup .dot{background:var(--bad)}
+.todo.calm .dot{background:var(--leaf)}
+.todo .t{flex:1;min-width:0}
+.todo .t b{display:block;font-weight:600}
+.todo .t span{font-size:13.5px;color:var(--mute)}
+.ask{display:flex;gap:8px;padding:14px 18px;background:var(--bg);border-top:1px solid var(--line);flex-wrap:wrap}
+.ask .field{flex:1 1 240px}
+.ask label{flex-basis:100%;font-weight:600;font-size:14px}
+.hint{font-size:12.5px;color:#BFD3B1;margin:8px 0 0}
+
+/* ---------- المساعدة والمحادثة ---------- */
+dialog.help{border:0;border-radius:var(--radius-m);padding:0;width:min(560px,calc(100% - 32px));background:var(--paper);color:var(--text)}
+dialog.help::backdrop{background:rgba(9,22,11,.5)}
+.help-b{padding:22px 24px}
+.help-b h3{margin:0 0 6px;font-size:20px}
+.help-b ol{margin:14px 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:14px}
+.help-b li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.help-b li::before{content:counter(s);font:700 18px/34px var(--f-kufi);text-align:center;width:34px;height:34px;border-radius:50%;background:var(--ink-green);color:#fff}
+.help-b li b{display:block}
+.help-b li span{color:var(--mute);font-size:14px}
+.who-pick{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line)}
+.who-pick button{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:4px 12px;cursor:pointer;font-size:13.5px}
+.who-pick button[aria-pressed="true"]{background:var(--ink-green);border-color:var(--ink-green);color:#fff}
+.chat-log{padding:14px 18px;display:grid;gap:10px;align-content:start;min-height:200px}
+.chat-intro{color:var(--mute);font-size:14px}
+.chat-intro button{margin:6px 0 0 6px}
+.chat-form{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 18px;display:flex;gap:8px}
+.chat-form textarea{flex:1;min-height:46px;max-height:140px;resize:vertical}
+.sheet.chat{display:none;flex-direction:column}
+.sheet.chat[open]{display:flex}
+.sheet.chat .sheet-scroll{flex:1;overflow-y:auto}
+.member{cursor:pointer;background:transparent;border:0;border-bottom:1px solid var(--line);text-align:start;width:100%}
+.member:hover{background:var(--bg)}
+.member .talk{font-size:12.5px;color:var(--sprout);margin-top:2px}
+.fab{position:fixed;inset-inline-start:16px;bottom:16px;z-index:5;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+@media (min-width:901px){.fab{display:none}}
+@media (max-width:900px){#chatBtn{display:none} main{padding-bottom:90px}}
+
+/* ---------- المكتب ---------- */
+:root{--wall:#E2EAD8;--floor:#D8CCB4;--tile:rgba(90,70,40,.09);--desk:#8A6A4A;--desk-front:#76593C;--chair:#2E3D31}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wall:#1A2D1F;--floor:#2B271F;--tile:rgba(255,255,255,.04);--desk:#6E5238;--desk-front:#5B432D;--chair:#0E1A11}}
+:root[data-theme="dark"]{--wall:#1A2D1F;--floor:#2B271F;--tile:rgba(255,255,255,.04);--desk:#6E5238;--desk-front:#5B432D;--chair:#0E1A11}
+.office{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--radius-m);overflow:hidden;background:var(--floor)}
+@media (max-width:1000px){.office{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.office{grid-template-columns:repeat(2,minmax(0,1fr))}.office .desk:last-child:nth-child(odd){grid-column:span 2}}
+.desk{position:relative;border:0;background:linear-gradient(var(--wall) 0 58%,transparent 58%),repeating-linear-gradient(90deg,var(--tile) 0 1px,transparent 1px 38px),var(--floor);cursor:pointer;padding:44px 6px 12px;text-align:center;color:var(--text);border-inline-end:1px solid rgba(0,0,0,.06)}
+.desk:hover .plate{border-color:var(--leaf)}
+.desk:hover svg{transform:translateY(-2px)}
+.desk svg{transition:transform .15s}
+.desk svg{display:block;width:100%;max-width:200px;height:auto;margin:auto}
+.desk .plate{display:inline-block;margin-top:6px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-s);padding:3px 12px;line-height:1.4}
+.desk .plate b{display:block;font-size:14.5px}
+.desk .plate span{font-size:12px;color:var(--mute)}
+.bubble{overflow:visible!important;position:absolute;top:8px;inset-inline:8px;margin:auto;width:max-content;max-width:calc(100% - 16px);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:3px 10px 3px 10px;font-size:12.5px;line-height:1.5;display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bubble::after{content:"";position:absolute;bottom:-6px;left:calc(50% - 5px);width:10px;height:10px;background:var(--paper);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.bubble i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mute)}
+.bubble span{overflow:hidden;text-overflow:ellipsis}
+.s-work .bubble i{background:#2E9E4F}
+.s-wait .bubble{background:var(--amber-bg);border-color:var(--amber);color:var(--amber-ink);font-weight:600}
+.s-wait .bubble::after{background:var(--amber-bg);border-color:var(--amber)}
+.s-wait .bubble i{background:var(--amber)}
+.s-busy .bubble i{background:var(--leaf)}
+.s-err .bubble{color:var(--bad)} .s-err .bubble i{background:var(--bad)}
+.s-sleep svg{filter:grayscale(.7);opacity:.75}
+.screen{fill:#26352A}
+.s-work .screen,.s-wait .screen{fill:#9FD18B}
+@media (prefers-reduced-motion:no-preference){
+  .s-work .hand{animation:type .35s ease-in-out infinite alternate}
+  .s-work .hand.r{animation-delay:.17s}
+  .s-wait .bubble i{animation:blink 1.2s ease-in-out infinite}
+}
+@keyframes type{to{transform:translateY(-2.5px)}}
+@keyframes blink{50%{opacity:.25}}
+.zz{font:700 11px var(--f-ui);fill:var(--mute)}
+
+/* ---------- تنبيه ---------- */
+.toast{position:fixed;inset-inline-start:50%;bottom:20px;transform:translateX(50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:var(--radius-s);font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+.toast.bad{background:var(--bad);color:#fff}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div class="login" id="login" hidden>
+  <form id="loginForm">
+    <b>سنام</b>
+    <p>غرفة فريق سنام. ادخل بكلمة السر (ADMIN_TOKEN) اللي بمتغيرات Railway.</p>
+    <label for="tok">كلمة السر</label>
+    <input class="field" id="tok" type="password" autocomplete="current-password" required>
+    <button class="btn go" type="submit">ادخل</button>
+    <div class="err" id="loginErr" role="alert"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+<header class="top">
+  <div class="top-in">
+    <div class="mark"><b>سنام</b><span>غرفة الفريق</span></div>
+    <span class="mode" id="mode"></span>
+    <span class="grow"></span>
+    <span class="today" id="today"></span>
+    <button class="btn" id="helpBtn" type="button">كيف بستعملها؟</button>
+    <button class="btn" id="chatBtn" type="button">احكي مع الفريق</button>
+  </div>
+  <div class="string-wrap" aria-label="مسار الزبائن">
+    <div class="string" id="string"></div>
+    <div class="string-side" id="stringSide"></div>
+    <p class="hint">هاي طريق الزبون من أول ما يحكي معنا لحد ما ينركّبله: كل مربع مرحلة، والرقم عدد الزبائن فيها. اكبس على مربع لتشوف زبائنه تحت.</p>
+  </div>
+</header>
+
+<main>
+  <section class="full now" aria-labelledby="hNow">
+    <div class="now-h"><h2 id="hNow">شو لازم تعمل هلأ</h2>
+      <span class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn quiet" id="planBtn" type="button">خلّي سما تكتب بوستات الأسبوع</button><button class="btn quiet" id="repBtn" type="button">طلّع تقرير هلأ</button></span></div>
+    <div id="todo"></div>
+    <form class="ask" id="askForm">
+      <label for="askText">بدك تطلب إشي من الفريق؟ اكتبه هون والمدير بيرد عليك</label>
+      <input class="field" id="askText" placeholder="مثلاً: شو صار مع أبو خالد؟ أو: خلّي سما تكتب بوست عن المزارع" autocomplete="off">
+      <button class="btn go" type="submit">ابعت للمدير</button>
+    </form>
+  </section>
+
+  <section class="full" aria-labelledby="hOffice">
+    <h2 id="hOffice">المكتب</h2>
+    <p class="lede">هاد فريقك وشو عم يعمل كل واحد هلأ. اكبس على أي موظف لتحكي معه.</p>
+    <div class="office" id="office"></div>
+  </section>
+
+  <div class="col">
+    <section aria-labelledby="hApprovals">
+      <h2 id="hApprovals">بدها قرارك <span class="count num" id="cApprovals"></span></h2>
+      <p class="lede">ولا عرض سعر بيوصل زبون، ولا بوست بينشر، قبل ما توافق هون.</p>
+      <div id="approvals"></div>
+    </section>
+
+    <section aria-labelledby="hLeads">
+      <div class="leads-head">
+        <h2 id="hLeads">الزبائن <span class="count num" id="cLeads"></span></h2>
+        <input class="field search" id="q" type="search" placeholder="دوّر باسم أو منطقة أو رقم">
+      </div>
+      <p class="lede" id="leadsLede">كل زبون بطاقة وحدة بتمشي بين الموظفين. اكبس على أي مرحلة فوق لتشوف زبائنها بس.</p>
+      <div class="panel" id="leads"></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section aria-labelledby="hTasks">
+      <h2 id="hTasks">مهامك <span class="count num" id="cTasks"></span></h2>
+      <p class="lede">شغل لازم تعمله إنت بإيدك، مثل إرسال عرض على الواتساب.</p>
+      <div class="panel" id="tasks"></div>
+    </section>
+
+    <section aria-labelledby="hTeam">
+      <h2 id="hTeam">آخر الأحداث</h2>
+      <p class="lede">شو عمل الفريق مؤخراً، الأحدث فوق.</p>
+      <div class="panel"><ul class="feed" id="feed"></ul></div>
+    </section>
+
+    <section aria-labelledby="hPosts">
+      <h2 id="hPosts">بوستات سما</h2>
+      <div class="panel" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+        <input class="field" id="instantTopic" style="flex:1;min-width:200px" placeholder="موضوع البوست (اختياري)، مثلاً: الشمسي للمزارع بالشتا" autocomplete="off">
+        <button class="btn go" id="instantBtn" type="button">اطلب من سما بوست هلأ</button>
+      </div>
+      <div class="panel posts" id="posts"></div>
+    </section>
+
+    <section aria-labelledby="hReport">
+      <h2 id="hReport">آخر تقرير</h2>
+      <p class="lede" id="reportAt">المدير بيطلّع تقرير كل يوم الساعة 8 مساءً.</p>
+      <div class="panel"><pre class="report" id="report"></pre></div>
+    </section>
+  </div>
+</main>
+</div>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-h">
+    <div><h3 id="sheetTitle"></h3><div class="s" id="sheetSub"></div></div>
+    <button class="x" type="button" id="sheetClose" aria-label="سكّر">×</button>
+  </div>
+  <div class="sheet-b" id="sheetBody"></div>
+</dialog>
+
+<dialog class="help" id="help" aria-labelledby="helpTitle">
+  <div class="help-b">
+    <h3 id="helpTitle">أهلين بغرفة فريق سنام</h3>
+    <p class="mute" style="margin:0">هون بتشوف شغل الموظفين الآليين، وبتوافق على اللي بدها موافقتك. هم بيشتغلوا لحالهم، وإنت بتقرر.</p>
+    <ol>
+      <li><div><b>ابدأ من «شو لازم تعمل هلأ»</b><span>فوق الصفحة. كل سطر فيه شغلة بتستناك، واكبس الزر جنبه بيوديك عليها.</span></div></li>
+      <li><div><b>وافق أو ارفض</b><span>بقسم «بدها قرارك»: عروض الأسعار وبوستات سما. ولا إشي بيوصل زبون أو بينزل على فيسبوك قبل ما تكبس «اعتمد».</span></div></li>
+      <li><div><b>اكبس على أي زبون</b><span>بتفتحلك بطاقته: معلوماته، التصميم، السعر، والمحادثة معه. ومن هناك بتحكي «تم الاتفاق» أو «انركّب» أو «ما كمّل».</span></div></li>
+      <li><div><b>احكي مع أي موظف</b><span>زر «احكي مع الفريق» فوق، أو اكبس على اسم الموظف بقسم «الفريق». اسأله أو اطلب منه بالعامي.</span></div></li>
+    </ol>
+    <button class="btn go" type="button" id="helpClose" style="width:100%">تمام، فهمت</button>
+  </div>
+</dialog>
+
+<dialog class="sheet chat" id="chat" aria-labelledby="chatTitle">
+  <div class="sheet-h">
+    <div><h3 id="chatTitle">احكي مع الفريق</h3><div class="s" id="chatSub"></div></div>
+    <button class="x" type="button" id="chatClose" aria-label="سكّر">×</button>
+  </div>
+  <div class="who-pick" id="whoPick" role="group" aria-label="اختار الموظف"></div>
+  <div class="sheet-scroll"><div class="chat-log" id="chatLog" aria-live="polite"></div></div>
+  <form class="chat-form" id="chatForm">
+    <textarea class="field" id="chatText" placeholder="اكتب رسالتك…" aria-label="رسالتك"></textarea>
+    <button class="btn go" type="submit" id="chatSend">ابعت</button>
+  </form>
+</dialog>
+
+<button class="btn go fab" type="button" id="fab">احكي مع الفريق</button>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+"use strict";
+// ---------- قاموس ----------
+const PIPE = ["new","qualifying","qualified","designed","priced","quoted","won","installed"];
+const WHO = {manager:"المدير",sama:"سما",nour:"نور",engineer:"المهندس",pricing:"التسعير",projects:"المشاريع",aftersales:"ما بعد البيع",finance:"المالية",it:"مهندس IT",coach:"المدرّب",owner:"إنت"};
+const TEAM = [
+  ["nour","التعليقات والمسنجر"],["engineer","تصميم الأنظمة"],["pricing","عروض الأسعار"],["sama","بوستات فيسبوك"],
+  ["projects","خطة المشروع والتراخيص"],["aftersales","المتابعة بعد التركيب"],["manager","التوزيع والمهل والتقرير"],["finance","الدفعات والتكلفة"],["it","الأنظمة والحسابات والإصلاحات"],["coach","تصحيح وتطوير الموظفين"]];
+const ACT = {classify_comment:"صنّفت تعليق",comment_flow:"ردّت على تعليق",guard_block:"وقّف الفحص نص قبل ما يطلع",hide_spam:"خبّت تعليق سبام",
+  messenger_reply:"ردّت على المسنجر",design:"صمّم نظام",quote_draft:"جهّز مسودة عرض",draft_post:"كتبت مسودة بوست",post_failed:"ما قدرت تكتب بوست سليم",
+  published:"نشرت بوست",owner_chat:"حكى معك",publish_failed:"النشر ما زبط",agent_error:"صار خطأ عند موظف",loop_guard:"وقّف تحويلات زيادة",advance_failed:"ما قدر يحوّل البطاقة",
+  event_failed:"حدث من فيسبوك ما انعالج",daily_report:"طلّع التقرير اليومي",plan:"عمل خطة مشروع",schedule:"جدول متابعات",
+  kb_proposal:"اقترح تعديل على تدريب موظف",kb_edit_applied:"طبّق تعديل تدريب معتمد",kb_edit_failed:"تعديل التدريب ما انطبق",weekly_review:"راجع شغل الموظفين"};
+const ERR_ACTS = new Set(["post_failed","publish_failed","agent_error","advance_failed","event_failed","guard_block","kb_edit_failed"]);
+const A_LABEL = {name:"الاسم",phone:"الهاتف",area:"المنطقة",property:"المكان",system:"النظام",goal:"الهدف",bill_jd:"الفاتورة الشهرية",kwh_month:"الاستهلاك الشهري",
+  phase:"الاشتراك",tariff:"التعرفة",mount:"التركيب",roof_area_m2:"مساحة السطح",outages:"انقطاعات",pump_hp:"المضخة",pump_hours:"ساعات الضخ",
+  night_loads:"أحمال الليل",timing:"موعد التركيب",financing:"سأل عن تقسيط",owner:"مالك المكان",notes:"ملاحظات"};
+const VAL = {home:"بيت",farm:"مزرعة",industrial:"صناعي",commercial:"تجاري",grid:"مربوط على الشبكة",hybrid:"هجين",offgrid:"منفصل",unsure:"مش محدد",
+  "1ph":"أحادي الفاز","3ph":"ثلاثي الفاز",roof:"سطح",ground:"أرض",elevated:"هيكل مرفوع",now:"هلأ","3m":"خلال 3 شهور",later:"بعدين",
+  comment:"تعليق فيسبوك",messenger:"مسنجر",website:"نموذج الموقع",whatsapp:"واتساب",referral:"إحالة"};
+const B_LABEL = {stype:"نوع النظام",kwp:"القدرة (kWp)",modules:"عدد الألواح",module:"اللوح",inverter:"الانفيرتر",battery_kwh:"البطاريات (ك.و.س)",yield_kwh_year:"الإنتاج السنوي (ك.و.س)",coverage_pct:"تغطية الاستهلاك %",notes:"ملاحظات"};
+const UNIT = {bill_jd:" JD",kwh_month:" ك.و.س",roof_area_m2:" م²",pump_hp:" حصان",pump_hours:" ساعة"};
+const SYS = {grid:"مربوط",hybrid:"هجين",offgrid:"منفصل",pump:"ضخ مياه"};
+
+// ---------- أدوات ----------
+const $ = (s) => document.querySelector(s);
+function el(tag, props, ...kids){
+  const e = document.createElement(tag);
+  if (props) for (const [k,v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k in e && k !== "list") e[k] = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null && k !== false) e.append(k);
+  return e;
+}
+const fmtN = (n) => Number(n).toLocaleString("en-US");
+const v = (k, x) => x === true ? "نعم" : x === false ? "لا" : (VAL[x] || x) + (UNIT[k] || "");
+const TZ = {timeZone:"Asia/Amman"};
+const fmtDay = (iso) => new Date(iso).toLocaleDateString("ar-JO-u-nu-latn",{...TZ,weekday:"long",day:"numeric",month:"long"});
+const fmtTime = (iso) => new Date(iso).toLocaleTimeString("ar-JO-u-nu-latn",{...TZ,hour:"numeric",minute:"2-digit"});
+function ago(iso){
+  const m = Math.round((Date.now() - new Date(iso).getTime())/60000);
+  if (m < 1) return "هلأ"; if (m < 60) return "قبل " + m + " د";
+  const h = Math.round(m/60); if (h < 24) return "قبل " + h + " س";
+  const d = Math.round(h/24); return d === 1 ? "مبارح" : "قبل " + d + " أيام";
+}
+let toastT;
+function toast(msg, bad){
+  const t = $("#toast"); t.textContent = msg; t.className = "toast" + (bad ? " bad" : ""); t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, bad ? 6000 : 3000);
+}
+async function busy(btn, fn){
+  btn.disabled = true;
+  try { return await fn(); } finally { btn.disabled = false; }
+}
+
+// ---------- الاتصال ----------
+const DEMO = new URLSearchParams(location.search).has("demo") || window.SANAM_DEMO === true;
+let TOKEN = ""; try { TOKEN = localStorage.getItem("sanam_admin") || ""; } catch (e) {}
+class AuthError extends Error {}
+async function api(path, body){
+  if (DEMO) return demoApi(path, body);
+  const r = await fetch(path, {method: body ? "POST" : "GET", headers: {Authorization: "Bearer " + TOKEN, "Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+  if (r.status === 401) throw new AuthError();
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "الطلب ما زبط (" + r.status + ")");
+  return j;
+}
+async function act(btn, path, body, okMsg){
+  try { await busy(btn, () => api(path, body)); if (okMsg) toast(okMsg); await load(); }
+  catch (e) { if (e instanceof AuthError) return showLogin("انتهت الجلسة، ادخل مرة ثانية."); toast(e.message, true); }
+}
+
+// ---------- الحالة ----------
+let S = null, FILTER = null, QUERY = "", DIRTY = false;
+// التحديث التلقائي ما بيمسح شي إنت عم تكتبه بالموافقات
+function autoLoad(){ if (!document.hidden && S && !DIRTY && !$("#sheet").open && !$("#chat").open) load().catch(() => {}); }
+async function load(){
+  const first = !S;
+  S = await api("/api/state");
+  $("#login").hidden = true; $("#app").hidden = false;
+  render();
+  if (first) firstVisitHelp();
+}
+function render(){
+  DIRTY = false;
+  renderNow();
+  renderTop(); renderString(); renderApprovals(); renderTasks(); renderLeads(); renderTeam(); renderPosts();
+  $("#report").textContent = S.report || "لسا ما طلع تقرير. اكبس «طلّع تقرير هلأ» فوق.";
+  $("#reportAt").textContent = S.report_at ? "طلع " + fmtDay(S.report_at) + " الساعة " + fmtTime(S.report_at) + ". المدير بيطلّع تقرير كل يوم الساعة 8 مساءً." : "المدير بيطلّع تقرير كل يوم الساعة 8 مساءً.";
+}
+function go(sel){ const t = $(sel); if (t) { t.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); } }
+function renderNow(){
+  const box = $("#todo"); box.replaceChildren();
+  const m = S.mode || {}, items = [];
+  const add = (cls, title, sub, btnText, fn) => items.push(el("div", {class: "todo " + cls}, el("i", {class: "dot"}), el("div", {class: "t"}, el("b", {text: title}), sub ? el("span", {text: sub}) : null), btnText ? el("button", {class: "btn", type: "button", text: btnText, onclick: fn}) : null));
+  if (!m.claudeReady) add("setup", "الموظفين لسا نايمين: ناقص مفتاح Claude", "حط ANTHROPIC_API_KEY بإعدادات Railway (Variables). بدونه ما حدا منهم بيرد أو بيكتب.");
+  if (!m.facebookReady) add("setup", "فيسبوك لسا مش موصول", "لما يجهز تطبيق Meta وتوكن صفحة سنام، نور بتبلّش ترد على التعليقات والمسنجر، وسما بتنشر.");
+  const quotes = S.approvals.filter((a) => a.kind === "quote"), batches = S.approvals.filter((a) => a.kind === "post_batch");
+  if (quotes.length) add("", quotes.length === 1 ? "عرض سعر بستنى موافقتك" : quotes.length + " عروض أسعار بستنوا موافقتك", "شوف السعر والنص، وبعدين اعتمده أو ارجعه للتسعير بملاحظة.", "افتح العروض", () => go("#hApprovals"));
+  if (batches.length) add("", "بوستات سما للأسبوع جاهزة", "اقرأها، عدّل إذا بدك، واعتمدها مرة وحدة. ما بتنزل قبل موافقتك.", "افتح البوستات", () => go("#hApprovals"));
+  const kbe = S.approvals.filter((a) => a.kind === "kb_edit");
+  if (kbe.length) add("", kbe.length === 1 ? "المدرّب بدو يعدّل تدريب موظف" : "المدرّب عنده " + kbe.length + " اقتراحات تعديل", "اقرأ شو بدو يغيّر وليش. ما بيتطبّق إشي قبل موافقتك.", "افتح الاقتراحات", () => go("#hApprovals"));
+  const mine = S.tasks.filter((t) => t.data.owner === "owner");
+  if (mine.length) add("", mine.length === 1 ? "عندك مهمة وحدة" : "عندك " + mine.length + " مهام", mine[0].data.title, "افتح المهام", () => go("#hTasks"));
+  const stuck = S.leads.filter((l) => l.status === "needs_owner");
+  for (const l of stuck.slice(0, 3)) add("", "زبون محتاجك: " + (l.data.a?.name || "#" + l.id), l.data.flag || "الموظفين وقفوا وبدهم قرارك.", "افتح بطاقته", () => openLead(l.id));
+  if (!items.length || items.every((x) => x.classList.contains("setup"))) add("calm", "ما في إشي بستناك هلأ", S.leads.length ? "الفريق شغّال. بترجع لهون لما يصير في عرض أو بوستات أو زبون محتاجك." : "لسا ما إجا زبائن. أول ما حد يحكي معنا على فيسبوك بيطلع هون.");
+  box.append(...items);
+}
+function renderTop(){
+  const m = S.mode || {};
+  const mode = $("#mode");
+  mode.textContent = m.dryRun ? "وضع تجربة: ولا شي بيروح لفيسبوك" : "شغّال على صفحة سنام";
+  mode.classList.toggle("live", !m.dryRun);
+  $("#today").textContent = fmtDay(new Date().toISOString());
+
+}
+
+function stageCount(k){ return S.leads.filter((l) => l.status === k).length; }
+function renderString(){
+  const box = $("#string"); box.replaceChildren();
+  for (const k of PIPE) {
+    const st = S.stages[k] || {ar:k}; const n = stageCount(k);
+    const yours = st.owner === "owner";
+    const b = el("button", {class: "cell" + (yours && n ? " yours" : "") + (n ? "" : " empty"), type: "button", "aria-pressed": String(FILTER === k),
+      onclick: () => { FILTER = FILTER === k ? null : k; renderString(); renderLeads(); }},
+      el("span", {class: "n num", text: n}),
+      el("span", {}, el("span", {class: "s", text: st.ar}), el("br"), el("span", {class: "w", text: st.owner ? (yours ? "دورك إنت" : "عند " + (WHO[st.owner] || st.owner)) : ""})));
+    box.append(b);
+  }
+  const side = $("#stringSide"); side.replaceChildren();
+  for (const k of ["needs_owner","lost"]) {
+    const n = stageCount(k);
+    side.append(el("button", {class: "chip" + (k === "needs_owner" && n ? " alert" : ""), type: "button", "aria-pressed": String(FILTER === k),
+      onclick: () => { FILTER = FILTER === k ? null : k; renderString(); renderLeads(); }, text: S.stages[k].ar + ": " + n}));
+  }
+  if (FILTER) side.append(el("button", {class: "chip", type: "button", onclick: () => { FILTER = null; renderString(); renderLeads(); }, text: "اعرض الكل"}));
+}
+
+// ---------- الموافقات ----------
+function renderApprovals(){
+  const box = $("#approvals"); box.replaceChildren();
+  $("#cApprovals").textContent = S.approvals.length || "";
+  if (!S.approvals.length) { box.append(el("div", {class: "panel empty-note", text: "ما في شي بانتظارك هلأ. أول ما التسعير يجهّز عرض، أو سما تكتب بوستات الأسبوع، أو المدرّب يقترح تعديل، بيطلعوا هون."})); return; }
+  for (const a of S.approvals) box.append(a.kind === "quote" ? quoteCard(a) : a.kind === "post_batch" ? postBatchCard(a) : a.kind === "kb_edit" ? kbEditCard(a) : genericCard(a));
+}
+function rangeBar(d){
+  const lo = Math.min(d.tool_low, d.price_jd), hi = Math.max(d.tool_high, d.price_jd);
+  const pos = (x) => hi > lo ? ((x - lo) / (hi - lo)) * 100 : 50;
+  return el("div", {},
+    el("div", {class: "range", role: "img", "aria-label": "سعر العرض " + fmtN(d.price_jd) + " دينار، وسعر الأداة من " + fmtN(d.tool_low) + " لـ " + fmtN(d.tool_high)},
+      el("div", {class: "bar", style: "inset-inline-start:" + pos(d.tool_low) + "%;inset-inline-end:" + (100 - pos(d.tool_high)) + "%"}),
+      el("div", {class: "typ", style: "inset-inline-start:" + pos(d.tool_typical) + "%"}),
+      el("div", {class: "pin", style: "inset-inline-start:" + pos(d.price_jd) + "%"})),
+    el("div", {class: "range-l num"}, el("span", {text: "أداة سنام: " + fmtN(d.tool_low)}), el("span", {text: "المعتاد " + fmtN(d.tool_typical)}), el("span", {text: fmtN(d.tool_high)})));
+}
+function quoteCard(a){
+  const d = a.data, lead = S.leads.find((l) => l.id === a.lead_id);
+  const name = lead ? (lead.data.a?.name || "زبون #" + lead.id) : "زبون";
+  const b = lead?.data?.b || {};
+  const note = el("input", {class: "field note", placeholder: "ملاحظة للتسعير (لازم لو رفضت)", "aria-label": "ملاحظة"});
+  const price = el("input", {class: "field p num", type: "number", inputMode: "numeric", placeholder: "سعر معدّل", "aria-label": "سعر معدّل بالدينار"});
+  const ok = el("button", {class: "btn go", type: "button", text: "اعتمد العرض"});
+  const no = el("button", {class: "btn no", type: "button", text: "ارجعه للتسعير"});
+  ok.onclick = () => act(ok, "/api/approvals/" + a.id, {approve: true, note: note.value, price: price.value}, "اعتمدت العرض");
+  no.onclick = () => { if (!note.value.trim()) { note.focus(); return toast("اكتب للتسعير شو بدك يتغيّر.", true); } act(no, "/api/approvals/" + a.id, {approve: false, note: note.value}, "رجع العرض للتسعير مع ملاحظتك"); };
+  return el("article", {class: "decision"},
+    el("h3", {text: "عرض سعر لـ " + name}),
+    el("div", {class: "meta", text: [b.stype && (SYS[b.stype] || b.stype), b.kwp && b.kwp + " kWp", lead?.data?.a?.area, lead && ("#" + lead.id)].filter(Boolean).join("، ")}),
+    el("div", {class: "price-row"},
+      el("div", {class: "price num"}, fmtN(d.price_jd), el("small", {text: "دينار"})),
+      el("div", {class: "facts"},
+        el("span", {}, "الهامش ", el("b", {class: "num", text: d.margin_pct + "%"})),
+        d.payback_years ? el("span", {}, "الاسترداد ", el("b", {class: "num", text: "~" + d.payback_years + " سنين"})) : null,
+        el("span", {}, "مصادر السوق ", el("b", {class: "num", text: (d.market_sources || []).length})))),
+    rangeBar(d),
+    d.notes_for_owner ? el("div", {class: "owner-note", text: d.notes_for_owner}) : null,
+    el("details", {}, el("summary", {text: "نص العرض اللي رح يوصل الزبون"}), el("div", {class: "quote-text", text: d.quote_text || ""})),
+    el("details", {}, el("summary", {text: "مصادر أسعار السوق"}),
+      el("ul", {class: "sources"}, ...(d.market_sources || []).map((s) => el("li", {},
+        el("div", {text: s.finding}), el("div", {class: "d"}, s.date + "، ", safeLink(s.url, s.title)))))),
+    d.assumptions ? el("details", {}, el("summary", {text: "الافتراضات"}), el("div", {class: "quote-text", text: d.assumptions})) : null,
+    el("div", {class: "act"}, note, price, ok, no));
+}
+function safeLink(url, title){
+  try { const u = new URL(url); if (u.protocol === "https:" || u.protocol === "http:") return el("a", {href: u.href, target: "_blank", rel: "noopener noreferrer", text: title || u.hostname}); } catch (e) {}
+  return el("span", {text: title || url || ""});
+}
+function postBatchCard(a){
+  const posts = (a.data.post_ids || []).map((id) => S.posts.find((p) => p.id === id)).filter(Boolean).sort((x, y) => x.due_at < y.due_at ? -1 : 1);
+  const note = el("input", {class: "field note", placeholder: "ملاحظة لسما (اختياري)", "aria-label": "ملاحظة"});
+  const ok = el("button", {class: "btn go", type: "button", text: "اعتمد البوستات"});
+  const no = el("button", {class: "btn no", type: "button", text: "ارفضهم"});
+  ok.onclick = () => act(ok, "/api/approvals/" + a.id, {approve: true, note: note.value}, "اعتمدت البوستات، رح تنزل بمواعيدها");
+  no.onclick = () => act(no, "/api/approvals/" + a.id, {approve: false, note: note.value}, "رفضت البوستات");
+  return el("article", {class: "decision"},
+    el("h3", {text: "بوستات سما لهالأسبوع"}),
+    el("div", {class: "meta", text: posts.length + " بوستات. عدّل النص إذا بدك واحفظ، بعدين اعتمدهم مرة وحدة."}),
+    ...posts.map((p) => {
+      const t = el("textarea", {value: p.data.text, "aria-label": "نص البوست"});
+      const sv = el("button", {class: "btn quiet save", type: "button", text: "احفظ التعديل"});
+      sv.onclick = () => act(sv, "/api/posts/" + p.id, {text: t.value}, "انحفظ التعديل");
+      return el("div", {class: "post"},
+        el("div", {class: "when"}, el("span", {}, el("b", {text: fmtDay(p.due_at)}), " الساعة " + fmtTime(p.due_at)), el("span", {text: p.data.pillar || ""})),
+        p.data.image_path ? el("img", {src: p.data.image_path, alt: "صورة البوست", loading: "lazy", style: "width:100%;max-width:320px;border-radius:10px;display:block;margin:6px 0"}) : el("div", {class: "idea", text: "سما عم ترسم الصورة…"}),
+        t, sv);
+    }),
+    el("div", {class: "act"}, note, ok, no));
+}
+function kbEditCard(a){
+  const d = a.data;
+  const t = el("textarea", {value: d.new_text || "", "aria-label": "النص الجديد"});
+  const note = el("input", {class: "field note", placeholder: "ملاحظة للمدرّب (لازم لو رفضت)", "aria-label": "ملاحظة"});
+  const ok = el("button", {class: "btn go", type: "button", text: "طبّق التعديل"});
+  const no = el("button", {class: "btn no", type: "button", text: "ارفض"});
+  ok.onclick = () => act(ok, "/api/approvals/" + a.id, {approve: true, note: note.value, text: t.value}, "انطبق التعديل على " + (d.who || d.file));
+  no.onclick = () => { if (!note.value.trim()) { note.focus(); return toast("اكتب للمدرّب ليش رفضت، عشان يتعلم.", true); } act(no, "/api/approvals/" + a.id, {approve: false, note: note.value}, "رفضت التعديل"); };
+  return el("article", {class: "decision"},
+    el("h3", {text: "المدرّب بدو يعدّل تدريب " + (d.who || d.file)}),
+    el("div", {class: "meta", text: "ليش: " + (d.reason || "")}),
+    el("div", {class: "kb-diff"},
+      el("div", {}, el("div", {class: "lbl", text: "الموجود هلأ بملف " + d.file}), el("div", {class: "old", text: d.old_text || ""})),
+      el("div", {}, el("div", {class: "lbl", text: "بصير هيك (بتقدر تعدّل قبل ما توافق)"}), t)),
+    el("div", {class: "act"}, note, ok, no));
+}
+function genericCard(a){
+  const ok = el("button", {class: "btn go", type: "button", text: "موافق"});
+  const no = el("button", {class: "btn no", type: "button", text: "رفض"});
+  ok.onclick = () => act(ok, "/api/approvals/" + a.id, {approve: true}, "تمت الموافقة");
+  no.onclick = () => act(no, "/api/approvals/" + a.id, {approve: false}, "انرفض");
+  return el("article", {class: "decision"}, el("h3", {text: a.data.summary || a.kind}), el("div", {class: "act"}, ok, no));
+}
+
+// ---------- المهام ----------
+function renderTasks(){
+  const mine = S.tasks.filter((t) => t.data.owner === "owner").sort((x, y) => (x.due_at || "") < (y.due_at || "") ? -1 : 1);
+  $("#cTasks").textContent = mine.length || "";
+  const box = $("#tasks"); box.replaceChildren();
+  if (!mine.length) { box.append(el("div", {class: "empty-note", text: "ما عليك مهام هلأ."})); return; }
+  for (const t of mine) {
+    const late = t.due_at && new Date(t.due_at) < new Date(Date.now() - 864e5);
+    const done = el("button", {class: "btn", type: "button", text: "خلصت"});
+    done.onclick = () => act(done, "/api/tasks/" + t.id + "/done", {}, "تمام، انشالت من القائمة");
+    const copy = t.data.text ? el("button", {class: "btn quiet", type: "button", text: "انسخ النص"}) : null;
+    if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(t.data.text); toast("انسخ النص، الصقه بالواتساب"); } catch (e) { toast("ما قدرت أنسخ، افتح بطاقة الزبون وانسخه من هناك", true); } };
+    const lead = t.lead_id ? S.leads.find((l) => l.id === t.lead_id) : null;
+    box.append(el("div", {class: "task"},
+      el("div", {class: "t"}, el("b", {text: t.data.title}),
+        el("span", {class: "due" + (late ? " late" : "")}, t.due_at ? (late ? "متأخرة، كان موعدها " : "موعدها ") + fmtDay(t.due_at) : "",
+          lead ? el("span", {}, "، ", el("a", {href: "#", onclick: (e) => { e.preventDefault(); openLead(lead.id); }, text: lead.data.a?.name || "#" + lead.id})) : null)),
+      el("div", {class: "acts"}, copy, done)));
+  }
+}
+
+// ---------- الزبائن ----------
+function renderLeads(){
+  let list = S.leads;
+  if (FILTER) list = list.filter((l) => l.status === FILTER);
+  if (QUERY) { const q = QUERY.toLowerCase(); list = list.filter((l) => [l.id, l.data.a?.name, l.data.a?.area, l.data.a?.phone].join(" ").toLowerCase().includes(q)); }
+  $("#cLeads").textContent = S.leads.length || "";
+  $("#leadsLede").textContent = FILTER ? "معروض بس: " + S.stages[FILTER].ar + " (" + list.length + ")" : "كل زبون بطاقة وحدة بتمشي بين الموظفين. اكبس على أي مرحلة فوق لتشوف زبائنها بس.";
+  const box = $("#leads"); box.replaceChildren();
+  if (!list.length) { box.append(el("div", {class: "empty-note", text: S.leads.length ? "ما في زبائن بهالفلتر." : "لسا ما إجا ولا زبون. أول ما حد يعلّق أو يبعت على المسنجر، نور بتفتحله بطاقة هون."})); return; }
+  for (const l of list) {
+    const d = l.data, a = d.a || {}, st = S.stages[l.status] || {ar: l.status};
+    const yours = st.owner === "owner";
+    box.append(el("button", {class: "lead", type: "button", onclick: () => openLead(l.id), "aria-label": "افتح بطاقة " + (a.name || "#" + l.id)},
+      el("span", {class: "id num", text: "#" + l.id}),
+      el("span", {class: "nm"}, el("i", {class: "prio " + (d.priority?.level || ""), title: d.priority?.level === "high" ? "أولوية عالية" : ""}), el("span", {text: a.name || "بدون اسم"})),
+      el("span", {class: "sz num"}, ...sizeBits(d, a)),
+      el("span", {class: "st"}, el("span", {class: "stage" + (yours ? " yours" : "") + (l.status === "lost" ? " lost" : ""), text: st.ar})),
+      el("span", {class: "sub", text: [v("property", a.property), a.area, a.system && v("system", a.system), VAL[d.channel], ago(l.updated_at)].filter((x) => x && x !== "undefined").join("، ")}),
+      d.flag && l.status === "needs_owner" ? el("span", {class: "flag", text: d.flag}) : null));
+  }
+}
+function sizeBits(d, a){
+  const bits = [];
+  if (d.b?.kwp) bits.push(el("bdi", {dir: "ltr", text: d.b.kwp + " kWp"}));
+  if (d.c?.price_jd) bits.push(el("bdi", {dir: "ltr", text: fmtN(d.c.price_jd) + " JD"}));
+  if (!bits.length && a.bill_jd) bits.push("فاتورة ", el("bdi", {dir: "ltr", text: a.bill_jd + " JD"}));
+  return bits.flatMap((b, i) => i && b instanceof Node && bits[i - 1] instanceof Node ? [el("br"), b] : [b]);
+}
+async function openLead(id){
+  const dlg = $("#sheet");
+  $("#sheetTitle").textContent = "#" + id; $("#sheetSub").textContent = ""; $("#sheetBody").replaceChildren(el("div", {class: "empty-note", text: "عم بحمّل البطاقة…"}));
+  if (!dlg.open) dlg.showModal();
+  let r;
+  try { r = await api("/api/leads/" + id); } catch (e) { $("#sheetBody").replaceChildren(el("div", {class: "empty-note", text: e.message})); return; }
+  const l = r.lead, d = l.data, a = d.a || {}, st = S.stages[l.status] || {ar: l.status};
+  $("#sheetTitle").textContent = (a.name || "بدون اسم") + "  #" + l.id;
+  $("#sheetSub").textContent = st.ar + "، من " + (VAL[d.channel] || d.channel || "؟") + "، آخر حركة " + ago(l.updated_at);
+  const kv = (obj, keys) => el("dl", {class: "kv"}, ...keys.filter((k) => obj[k] !== undefined && obj[k] !== null && obj[k] !== "").flatMap((k) => [el("dt", {text: A_LABEL[k] || k}), el("dd", {class: "num", text: v(k, obj[k])})]));
+  const stageBtn = (k, label, cls) => { const b = el("button", {class: "btn " + (cls || ""), type: "button", text: label});
+    b.onclick = () => act(b, "/api/leads/" + l.id + "/stage", {stage: k}, "صارت المرحلة: " + S.stages[k].ar).then(() => openLead(l.id)); return b; };
+  const body = [];
+  body.push(el("section", {class: "sec"}, el("h4", {text: "غيّر المرحلة"}),
+    el("div", {class: "stage-acts"}, l.status !== "won" && l.status !== "installed" ? stageBtn("won", "تم الاتفاق", "go") : null,
+      l.status === "won" ? stageBtn("installed", "انركّب", "go") : null,
+      l.status !== "lost" ? stageBtn("lost", "ما كمّل", "no") : null,
+      l.status === "needs_owner" || l.status === "lost" ? stageBtn("qualified", "رجّعه للمهندس") : null)));
+  if (d.flag && l.status === "needs_owner") body.push(el("div", {class: "owner-note", text: d.flag}));
+  const aKeys = Object.keys(a);
+  body.push(el("section", {class: "sec"}, el("h4", {}, "معلومات الزبون", el("span", {class: "by", text: "جمعتها نور"})),
+    aKeys.length ? kv(a, Object.keys(A_LABEL).filter((k) => k in a).concat(aKeys.filter((k) => !(k in A_LABEL)))) : el("div", {class: "mute small", text: "لسا ما في معلومات."}),
+    a.phone ? el("div", {class: "small", style: "margin-top:8px"}, el("a", {href: "https://wa.me/" + String(a.phone).replace(/\D/g, "").replace(/^0/, "962"), target: "_blank", rel: "noopener noreferrer", text: "افتح محادثة واتساب معه"})) : null));
+  if (d.b) {
+    const b = d.b, keys = Object.keys(b).filter((k) => typeof b[k] !== "object");
+    body.push(el("section", {class: "sec"}, el("h4", {}, "التصميم", el("span", {class: "by", text: "المهندس"})),
+      el("dl", {class: "kv"}, ...keys.flatMap((k) => [el("dt", {text: B_LABEL[k] || k}), el("dd", {class: "num", text: k === "stype" ? (SYS[b[k]] || b[k]) : String(b[k])})]))));
+  }
+  if (d.c) body.push(el("section", {class: "sec"}, el("h4", {}, "العرض", el("span", {class: "by", text: "التسعير"})),
+    el("div", {class: "price num", style: "font-size:30px"}, fmtN(d.c.price_jd), el("small", {text: "دينار"})),
+    d.c.quote_text ? el("details", {}, el("summary", {text: "نص العرض"}), el("div", {class: "quote-text", text: d.c.quote_text})) : null));
+  if (r.messages.length) body.push(el("section", {class: "sec"}, el("h4", {text: "المحادثة"}),
+    el("div", {class: "chat"}, ...r.messages.map((m) => el("div", {class: "bub " + (m.kind === "in" ? "in" : "out")}, m.data.text || "", el("span", {class: "w", text: (m.kind === "in" ? "الزبون" : "نور") + "، " + ago(m.created_at) + (m.data.ok === false ? "، ما وصلت" : "")}))))));
+  if ((d.history || []).length) body.push(el("section", {class: "sec"}, el("h4", {text: "شو صار بالبطاقة"}),
+    el("ol", {class: "timeline"}, ...d.history.slice().reverse().map((h) => el("li", {}, el("div", {text: h.what}), el("div", {class: "w", text: (WHO[h.by] || h.by) + "، " + fmtDay(h.at) + " " + fmtTime(h.at)}))))));
+  $("#sheetBody").replaceChildren(...body);
+}
+
+// ---------- الفريق ----------
+// ---------- الشخصيات ----------
+// كل الرسم ثابت من هون (ما في نص من زبون جوّا الـ SVG)
+const LOOK = {
+  manager:   {skin:"#C98E62", hair:"#2B1D14", shirt:"#0F4D1A", top:"short", tie:true, prop:"monitor"},
+  sama:      {skin:"#E8B896", hair:"#4A2A18", shirt:"#C9577F", top:"long", prop:"phone"},
+  nour:      {skin:"#F1C7A3", hair:"#5A7A26", shirt:"#E9E4D4", top:"scarf", prop:"headset"},
+  engineer:  {skin:"#A8704A", hair:"#1E1410", shirt:"#2F6FA8", top:"hardhat", prop:"panel"},
+  pricing:   {skin:"#E8B896", hair:"#6B4A2E", shirt:"#6D55A0", top:"short", glasses:true, prop:"calc"},
+  projects:  {skin:"#C98E62", hair:"#1E1410", shirt:"#D08A2E", top:"curly", prop:"clipboard"},
+  aftersales:{skin:"#F1C7A3", hair:"#8A5A30", shirt:"#2E8C7A", top:"bun", prop:"wrench"},
+  finance:   {skin:"#A8704A", hair:"#9A9A94", shirt:"#46505F", top:"short", glasses:true, prop:"coins"},
+  it:        {skin:"#C98E62", hair:"#1E1410", shirt:"#1F3B57", top:"short", glasses:true, prop:"laptop"},
+  coach:     {skin:"#E8B896", hair:"#3A2618", shirt:"#8C3B2E", top:"bun", glasses:true, prop:"board"},
+};
+function avatarSVG(k, sleeping){
+  const L = LOOK[k], h = L.hair, sk = L.skin;
+  const back = L.top === "long" ? `<rect x="51" y="34" width="38" height="36" rx="13" fill="${h}"/>` : L.top === "scarf" ? `<path d="M48 44a22 22 0 0 1 44 0v22H48z" fill="${h}"/>` : "";
+  const front = {
+    short: `<path d="M54 42A16 16 0 0 1 86 42Q80 31 70 31Q60 31 54 42Z" fill="${h}"/>`,
+    long: `<path d="M53 44A17 17 0 0 1 87 44Q84 30 70 29Q58 30 53 44Z" fill="${h}"/>`,
+    scarf: `<path d="M51 44a19 19 0 0 1 38 0q0 -4 -4 -8q-15 -12 -30 0q-4 4 -4 8z" fill="${h}"/>`,
+    hardhat: `<path d="M52 39A18 18 0 0 1 88 39Z" fill="#FFB81C"/><rect x="48" y="37" width="44" height="5" rx="2.5" fill="#E0A010"/><rect x="68" y="23" width="4" height="15" rx="2" fill="#E0A010"/>`,
+    curly: [[56,34],[62,29],[70,27],[78,29],[84,34],[58,40],[82,40]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${h}"/>`).join(""),
+    bun: `<path d="M54 42A16 16 0 0 1 86 42Q80 31 70 31Q60 31 54 42Z" fill="${h}"/><circle cx="70" cy="24" r="6.5" fill="${h}"/>`,
+  }[L.top];
+  const face = L.top === "scarf" ? `<circle cx="70" cy="45" r="13" fill="${sk}"/>` : `<circle cx="70" cy="43" r="16" fill="${sk}"/>`;
+  const eyes = sleeping
+    ? `<path d="M61 45q3 2 6 0M73 45q3 2 6 0" stroke="#1B2416" stroke-width="1.6" fill="none" stroke-linecap="round"/><text class="zz" x="92" y="30">z z</text>`
+    : `<circle cx="64.5" cy="44" r="1.9" fill="#1B2416"/><circle cx="75.5" cy="44" r="1.9" fill="#1B2416"/><path d="M65 50q5 4 10 0" stroke="#1B2416" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  const glasses = L.glasses ? `<g fill="none" stroke="#1B2416" stroke-width="1.3"><circle cx="64.5" cy="44" r="4.2"/><circle cx="75.5" cy="44" r="4.2"/><path d="M68.7 44h2.6"/></g>` : "";
+  const tie = L.tie ? `<path d="M70 63l-3 4 3 16 3-16z" fill="#FFB81C"/>` : "";
+  const scarfDrape = L.top === "scarf" ? `<path d="M52 56q18 14 36 0v10H52z" fill="${h}"/>` : "";
+  const props = {
+    monitor: `<rect x="94" y="58" width="32" height="23" rx="2" fill="#1B2416"/><rect class="screen" x="96.5" y="60.5" width="27" height="18" rx="1"/><rect x="107" y="81" width="6" height="5" fill="#1B2416"/>`,
+    phone: `<rect x="100" y="62" width="14" height="24" rx="3" fill="#1B2416"/><rect class="screen" x="102" y="65" width="10" height="16" rx="1"/><path d="M107 71.5c-1.6-2.4-4.4-.6-2.6 1.6l2.6 2.6 2.6-2.6c1.8-2.2-1-4-2.6-1.6z" fill="#C9577F"/>`,
+    headset: `<path d="M53 43a17 17 0 0 1 34 0" stroke="#1B2416" stroke-width="2.4" fill="none"/><rect x="49.5" y="41" width="6" height="10" rx="3" fill="#1B2416"/><rect x="84.5" y="41" width="6" height="10" rx="3" fill="#1B2416"/><path d="M53 50q2 8 10 8" stroke="#1B2416" stroke-width="1.6" fill="none"/><rect x="96" y="58" width="32" height="23" rx="2" fill="#1B2416"/><rect class="screen" x="98.5" y="60.5" width="27" height="18" rx="1"/><rect x="109" y="81" width="6" height="5" fill="#1B2416"/>`,
+    panel: `<g transform="rotate(-18 112 74)"><rect x="96" y="64" width="34" height="20" rx="1.5" fill="#123F1B" stroke="#C3CCB8" stroke-width="1.5"/><path d="M107.3 64v20M118.6 64v20M96 74h34" stroke="#5A7A26" stroke-width="1"/></g><circle cx="22" cy="62" r="7" fill="#FFB81C"/>`,
+    calc: `<rect x="100" y="64" width="20" height="22" rx="2.5" fill="#2E3A30"/><rect class="screen" x="103" y="67" width="14" height="5" rx="1"/><g fill="#C3CCB8"><rect x="103" y="75" width="3.5" height="3" rx=".6"/><rect x="108.2" y="75" width="3.5" height="3" rx=".6"/><rect x="113.4" y="75" width="3.5" height="3" rx=".6"/><rect x="103" y="80" width="3.5" height="3" rx=".6"/><rect x="108.2" y="80" width="3.5" height="3" rx=".6"/><rect x="113.4" y="80" width="3.5" height="3" fill="#FFB81C" rx=".6"/></g>`,
+    clipboard: `<rect x="98" y="60" width="22" height="27" rx="2" fill="#B08A5C"/><rect x="101" y="64" width="16" height="20" fill="#FFFDF6"/><rect x="105" y="58" width="8" height="5" rx="1.5" fill="#46505F"/><path d="M103.5 69l1.6 1.6 3-3M103.5 75l1.6 1.6 3-3M110 69h5M110 75h5M103.5 80.5h11.5" stroke="#3B7D27" stroke-width="1.3" fill="none"/>`,
+    wrench: `<path d="M100 84l14-14" stroke="#7D8A86" stroke-width="4.5" stroke-linecap="round"/><circle cx="116" cy="68" r="6" fill="#7D8A86"/><circle cx="118" cy="66" r="2.8" fill="var(--wall)"/><rect x="20" y="66" width="10" height="20" rx="2" fill="#2E8C7A"/><rect x="22" y="61" width="6" height="6" rx="1" fill="#1B2416"/>`,
+    laptop: `<path d="M94 84h36l-4-4H98z" fill="#46505F"/><rect x="98" y="60" width="28" height="20" rx="2" fill="#1B2416"/><rect class="screen" x="100.5" y="62.5" width="23" height="15" rx="1"/><path d="M104 67l-2.5 2.5 2.5 2.5M120 67l2.5 2.5-2.5 2.5M114 66l-4 7" stroke="#1B2416" stroke-width="1.3" fill="none" stroke-linecap="round"/><rect x="16" y="70" width="14" height="16" rx="2" fill="#2E3A30"/><circle cx="20" cy="75" r="1.3" fill="#7CC36E"/><circle cx="20" cy="80" r="1.3" fill="#FFB81C"/><path d="M23 75h4M23 80h4" stroke="#C3CCB8" stroke-width="1"/>`,
+    board: `<rect x="96" y="56" width="32" height="26" rx="2" fill="#FFFDF6" stroke="#8A6A4A" stroke-width="2"/><path d="M100 63h16M100 69h22M100 75h12" stroke="#46505F" stroke-width="1.4" stroke-linecap="round"/><path d="M118 72l3 3 5-6" stroke="#3B7D27" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M106 82l-4 6M118 82l4 6" stroke="#8A6A4A" stroke-width="2"/>`,
+    coins: `<g fill="#DAA71E" stroke="#B4861A" stroke-width="1"><ellipse cx="108" cy="84" rx="9" ry="3"/><ellipse cx="108" cy="80" rx="9" ry="3"/><ellipse cx="108" cy="76" rx="9" ry="3"/><ellipse cx="108" cy="72" rx="9" ry="3"/><ellipse cx="122" cy="84" rx="7" ry="2.5"/><ellipse cx="122" cy="80.5" rx="7" ry="2.5"/></g>`,
+  }[L.prop];
+  return `<svg viewBox="0 0 140 120" aria-hidden="true" focusable="false">
+    <rect x="47" y="54" width="46" height="44" rx="9" fill="var(--chair)"/>
+    ${back}
+    <rect x="46" y="60" width="48" height="36" rx="15" fill="${L.shirt}"/>${scarfDrape}${tie}
+    <rect x="64.5" y="53" width="11" height="9" rx="3" fill="${sk}"/>
+    ${face}${eyes}${glasses}${front}
+    <rect x="8" y="86" width="124" height="7" rx="2" fill="var(--desk)"/>
+    <rect x="14" y="93" width="112" height="25" fill="var(--desk-front)"/>
+    <circle class="hand l" cx="58" cy="85" r="4.6" fill="${sk}"/><circle class="hand r" cx="82" cy="85" r="4.6" fill="${sk}"/>
+    ${props}
+  </svg>`;
+}
+const AI_STAFF = new Set(["manager","sama","nour","engineer","pricing","it","coach"]);
+const OWN = {nour: ["new","qualifying","quoted"], engineer: ["qualified"], pricing: ["designed"], projects: ["won"], aftersales: ["installed"]};
+function staffStatus(k){
+  const m = S.mode || {};
+  if (AI_STAFF.has(k) && !m.claudeReady) return {s: "sleep", t: "نايم: ناقصه مفتاح Claude"};
+  if (k === "pricing" && S.approvals.some((a) => a.kind === "quote")) return {s: "wait", t: "عرض بستنى موافقتك"};
+  if (k === "sama" && S.approvals.some((a) => a.kind === "post_batch")) return {s: "wait", t: "بوستات بتستنى موافقتك"};
+  if (k === "coach") { const n = S.approvals.filter((a) => a.kind === "kb_edit").length; if (n) return {s: "wait", t: n === 1 ? "اقتراح تعديل بستنى موافقتك" : n + " اقتراحات بتستنى موافقتك"}; }
+  if (k === "it") {
+    const bad = S.activity.filter((x) => (ERR_ACTS.has(x.action) || x.ok === false) && Date.now() - new Date(x.at).getTime() < 24 * 36e5).length;
+    if (bad) return {s: "wait", t: bad === 1 ? "في خطأ واحد بالنظام، اسألني" : "في " + bad + " أخطاء بالنظام، اسألني"};
+    if (!m.facebookReady) return {s: "busy", t: "ناقص ربط فيسبوك"};
+  }
+  const last = S.activity.find((x) => x.agent === k);
+  const age = last ? Date.now() - new Date(last.at).getTime() : Infinity;
+  if (last && age < 6 * 36e5 && (ERR_ACTS.has(last.action) || last.ok === false)) return {s: "err", t: "صار معه خطأ"};
+  if (age < 15 * 6e4) return {s: "work", t: "عم " + (WORKING[k] || "يشتغل") + "…"};
+  const n = OWN[k] ? S.leads.filter((l) => OWN[k].includes(l.status)).length : k === "manager" ? S.leads.filter((l) => !["lost","installed"].includes(l.status)).length : 0;
+  if (n) return {s: "busy", t: (k === "aftersales" ? "بتابع " : k === "manager" ? "بيتابع " : "عنده ") + (n === 1 ? "زبون واحد" : n + " زبائن")};
+  return {s: "idle", t: "فاضي"};
+}
+const WORKING = {manager: "بيرتّب الشغل", sama: "تكتب", nour: "ترد على الناس", engineer: "يصمم", pricing: "يحسب", projects: "يجهز خطة", aftersales: "يتابع", finance: "يحسب", it: "يفحص النظام", coach: "يراجع شغل الفريق"};
+function renderOffice(){
+  const box = $("#office"); box.replaceChildren();
+  for (const [k, role] of TEAM) {
+    const st = staffStatus(k);
+    const b = el("button", {class: "desk s-" + st.s, type: "button", onclick: () => openChat(k), "aria-label": WHO[k] + "، " + role + ". " + st.t + ". اكبس لتحكي معه."},
+      el("div", {class: "bubble"}, el("i"), el("span", {text: st.t})));
+    b.insertAdjacentHTML("beforeend", avatarSVG(k, st.s === "sleep"));
+    b.append(el("div", {class: "plate"}, el("b", {text: WHO[k]}), el("span", {text: role})));
+    box.append(b);
+  }
+}
+
+function renderTeam(){
+  renderOffice();
+  const feed = $("#feed"); feed.replaceChildren();
+  for (const x of S.activity.slice(0, 12)) {
+    const bad = ERR_ACTS.has(x.action) || x.ok === false;
+    feed.append(el("li", {class: bad ? "err" : ""}, el("span", {class: "who", text: WHO[x.agent] || x.agent}),
+      el("span", {class: "what"}, ACT[x.action] || x.action, x.lead_id ? el("span", {}, " ", el("a", {href: "#", onclick: (e) => { e.preventDefault(); openLead(x.lead_id); }, text: "#" + x.lead_id})) : null, x.error ? el("span", {class: "small", text: ": " + String(x.error).slice(0, 120)}) : null),
+      el("span", {class: "when", text: ago(x.at)})));
+  }
+}
+
+// ---------- البوستات ----------
+const PSTAT = {pending: "بانتظار موافقتك", approved: "مجدول", published: "انتشر", failed: "ما انتشر", rejected: "مرفوض"};
+function renderPosts(){
+  const box = $("#posts"); box.replaceChildren();
+  // البوست الفوري اللي بستنى موافقتك بيطلع أول وحدة
+  const list = S.posts.slice().sort((x, y) => (y.data.instant && y.status === "pending") - (x.data.instant && x.status === "pending") || (x.due_at < y.due_at ? 1 : -1)).slice(0, 10);
+  if (!list.length) { box.append(el("div", {class: "empty-note", text: "ما في بوستات. اكبس «اكتب بوستات الأسبوع» فوق وسما بتجهّز 3 بوستات لموافقتك."})); return; }
+  for (const p of list) {
+    const row = el("div", {class: "prow"},
+      el("div", {class: "h"}, el("span", {}, el("b", {text: fmtDay(p.due_at)}), " " + fmtTime(p.due_at)), el("span", {class: "pstat " + p.status, text: PSTAT[p.status] || p.status})),
+      p.data.image_path ? el("img", {src: p.data.image_path, alt: "صورة البوست", loading: "lazy", style: "width:100%;max-width:360px;border-radius:10px;display:block;margin:6px 0"}) : null,
+      el("p", {text: p.data.text || ""}),
+      p.data.error ? el("div", {class: "small", style: "color:var(--bad)", text: p.data.error}) : null);
+    if (p.status === "pending" || p.status === "approved") {
+      const pub = el("button", {class: "btn go", type: "button", text: "انشر هلأ على فيسبوك"});
+      pub.onclick = (ev) => { ev.stopPropagation(); act(pub, "/api/posts/" + p.id + "/publish", {}, "انتشر البوست على صفحة سنام"); };
+      const img = el("button", {class: "btn", type: "button", text: p.data.image_path ? "رسمة جديدة" : "ارسم صورة"});
+      img.onclick = (ev) => { ev.stopPropagation(); img.textContent = "سما عم ترسم…"; act(img, "/api/posts/" + p.id + "/image", {}, "الصورة جاهزة"); };
+      row.append(el("div", {style: "margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"}, pub, img));
+    }
+    if (p.data.fb_id && !String(p.data.fb_id).startsWith("dry_")) row.append(el("a", {href: "https://www.facebook.com/" + p.data.fb_id, target: "_blank", rel: "noopener", class: "small", text: "شوفه على فيسبوك"}));
+    row.onclick = () => row.classList.toggle("open");
+    box.append(row);
+  }
+}
+
+// ---------- المحادثة ----------
+const CHAT_WHO = ["manager","sama","nour","engineer","pricing","projects","aftersales","finance","it","coach"];
+const CHAT_INTRO = {manager: "المدير بيعرف وين واصل كل زبون. اسأله عن أي إشي، أو اطلب منه تقرير.",
+  sama: "سما بتكتب بوستات فيسبوك. اطلب منها بوستات الأسبوع أو اسألها عن فكرة.",
+  nour: "نور بترد على التعليقات والمسنجر. اسألها شو بيسألوا الناس أو كيف بترد.",
+  engineer: "المهندس بيصمم الأنظمة. اسأله عن تصميم زبون أو عن قواعد الهيئة.",
+  pricing: "التسعير بيجهز العروض. اسأله كيف طلع سعر عرض معيّن.",
+  projects: "المشاريع والتراخيص: خطوات المشروع بعد ما الزبون يتفق.",
+  aftersales: "ما بعد البيع: المتابعة بعد التركيب والتنظيف والتقييم.",
+  finance: "المالية: الدفعات وتكلفة الموظفين.",
+  it: "مهندس IT بيمسك الأنظمة والحسابات. اسأله إذا في إشي مش شغّال، أو شو ناقص كل قسم.",
+  coach: "المدرّب بيصحّح ويطوّر باقي الموظفين. احكيله شو مش عاجبك بشغل أي موظف، وهو بيقترح تعديل على تدريبه وبيستنى موافقتك."};
+const SUGGEST = {manager: ["شو الوضع اليوم؟", "مين الزبائن اللي متأخرين؟", "طلّعلي تقرير"], sama: ["اكتبي بوستات الأسبوع", "شو أفكارك لبوست عن الشتا؟"], nour: ["شو أكثر سؤال بيسألوه الناس؟"], engineer: ["كيف بتصمم نظام لمزرعة؟"], pricing: ["كيف بتحسب السعر؟"], projects: ["شو خطوات الترخيص؟"], aftersales: ["شو بتعمل بعد التركيب؟"], finance: ["كيف الدفعات بتتقسم؟"], it: ["افحصلي النظام", "شو ناقص كل قسم؟", "شو الحسابات اللي بدها انتباه؟"], coach: ["راجع شغل الفريق هالأسبوع", "نور بتطوّل بالردود، صلّحها", "شو أكثر غلط بيتكرر؟"]};
+let CHAT_AGENT = "manager";
+const CHATS = {};
+try { Object.assign(CHATS, JSON.parse(sessionStorage.getItem("sanam_chats") || "{}")); } catch (e) {}
+function saveChats(){ try { sessionStorage.setItem("sanam_chats", JSON.stringify(CHATS)); } catch (e) {} }
+function openChat(agent, firstMsg){
+  CHAT_AGENT = agent || CHAT_AGENT;
+  const dlg = $("#chat"); if (!dlg.open) dlg.showModal();
+  renderChat();
+  if (firstMsg) sendChat(firstMsg); else $("#chatText").focus();
+}
+function renderChat(){
+  const pick = $("#whoPick"); pick.replaceChildren(...CHAT_WHO.map((k) => el("button", {type: "button", "aria-pressed": String(k === CHAT_AGENT), text: WHO[k], onclick: () => { CHAT_AGENT = k; renderChat(); }})));
+  $("#chatTitle").textContent = "احكي مع " + WHO[CHAT_AGENT];
+  $("#chatSub").textContent = S && S.mode && !S.mode.claudeReady ? "الموظفين لسا مش موصولين بـ Claude، فما رح يردوا." : "بيرد عليك من ملف تدريبه ومن حالة الشغل هلأ.";
+  const log = $("#chatLog"), msgs = CHATS[CHAT_AGENT] || [];
+  log.replaceChildren();
+  if (!msgs.length) log.append(el("div", {class: "chat-intro"}, el("div", {text: CHAT_INTRO[CHAT_AGENT]}),
+    el("div", {}, ...(SUGGEST[CHAT_AGENT] || []).map((q) => el("button", {class: "btn quiet", type: "button", text: q, onclick: () => sendChat(q)})))));
+  for (const m of msgs) log.append(el("div", {class: "bub " + (m.role === "user" ? "out" : "in") + (m.err ? " err" : "")}, m.text, el("span", {class: "w", text: m.role === "user" ? "إنت" : WHO[CHAT_AGENT]})));
+  log.parentElement.scrollTop = log.parentElement.scrollHeight;
+}
+async function sendChat(text){
+  text = (text || "").trim(); if (!text) return;
+  const agent = CHAT_AGENT, msgs = (CHATS[agent] ||= []);
+  msgs.push({role: "user", text}); $("#chatText").value = ""; saveChats(); renderChat();
+  const btn = $("#chatSend"); btn.disabled = true;
+  $("#chatLog").append(el("div", {class: "bub in", id: "typing"}, "عم يكتب…"));
+  try {
+    const r = await api("/api/chat", {agent, messages: msgs.filter((m) => !m.err).map(({role, text}) => ({role, text}))});
+    msgs.push({role: "assistant", text: r.text});
+    load().catch(() => {});
+  } catch (e) {
+    if (e instanceof AuthError) { $("#chat").close(); return showLogin("انتهت الجلسة، ادخل مرة ثانية."); }
+    msgs.pop(); msgs.push({role: "user", text, err: true});
+    toast(e.message, true);
+  } finally { btn.disabled = false; saveChats(); if (CHAT_AGENT === agent) renderChat(); }
+}
+$("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); sendChat($("#chatText").value); });
+$("#chatText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat($("#chatText").value); } });
+$("#chatClose").onclick = () => $("#chat").close();
+$("#chat").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$("#chatBtn").onclick = () => openChat();
+$("#fab").onclick = () => openChat();
+$("#askForm").addEventListener("submit", (e) => { e.preventDefault(); const t = $("#askText").value; if (!t.trim()) return $("#askText").focus(); $("#askText").value = ""; openChat("manager", t); });
+
+// ---------- المساعدة ----------
+$("#helpBtn").onclick = () => $("#help").showModal();
+$("#helpClose").onclick = () => { $("#help").close(); try { localStorage.setItem("sanam_help_seen", "1"); } catch (e) {} };
+function firstVisitHelp(){ let seen = false; try { seen = !!localStorage.getItem("sanam_help_seen"); } catch (e) {} if (!seen && !$("#help").open) $("#help").showModal(); }
+
+// ---------- الدخول والأزرار ----------
+function showLogin(msg){ $("#app").hidden = true; $("#login").hidden = false; $("#loginErr").textContent = msg || ""; $("#tok").focus(); }
+$("#loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); TOKEN = $("#tok").value.trim();
+  try { localStorage.setItem("sanam_admin", TOKEN); } catch (e) {}
+  try { await load(); } catch (err) { showLogin(err instanceof AuthError ? "كلمة السر مش صحيحة." : err.message); }
+});
+$("#instantBtn").onclick = async () => {
+  const b = $("#instantBtn"), t = $("#instantTopic");
+  const old = b.textContent; b.textContent = "سما عم تكتب…";
+  await act(b, "/api/sama/instant", {topic: t.value}, "سما كتبت البوست. راجعه تحت واكبس «انشر هلأ على فيسبوك» إذا عجبك.");
+  b.textContent = old; t.value = "";
+  $("#hPosts").scrollIntoView({behavior: "smooth"});
+};
+$("#planBtn").onclick = () => act($("#planBtn"), "/api/sama/plan", {}, "سما كتبت البوستات، تلاقيهم بـ«بدها قرارك»");
+$("#repBtn").onclick = () => act($("#repBtn"), "/api/report", {}, "طلع التقرير");
+$("#q").addEventListener("input", (e) => { QUERY = e.target.value.trim(); renderLeads(); });
+$("#sheetClose").onclick = () => $("#sheet").close();
+$("#sheet").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$("#approvals").addEventListener("input", () => { DIRTY = true; });
+document.addEventListener("visibilitychange", autoLoad);
+setInterval(autoLoad, 60000);
+
+load().catch((e) => showLogin(e instanceof AuthError ? "" : e.message));
+
+// ---------- بيانات تجربة (?demo) ----------
+function demoApi(path, body){
+  const D = window.__demo ||= makeDemo();
+  if (path === "/api/state") return Promise.resolve(structuredClone(D));
+  let m;
+  if ((m = path.match(/^\/api\/leads\/(\d+)$/))) {
+    const lead = D.leads.find((l) => l.id === +m[1]);
+    return Promise.resolve({lead, messages: D.messages.filter((x) => x.lead_id === lead.id), tasks: []});
+  }
+  if ((m = path.match(/^\/api\/approvals\/(\d+)$/))) { D.approvals = D.approvals.filter((a) => a.id !== +m[1]); return Promise.resolve({ok: true}); }
+  if ((m = path.match(/^\/api\/tasks\/(\d+)\/done$/))) { D.tasks = D.tasks.filter((t) => t.id !== +m[1]); return Promise.resolve({ok: true}); }
+  if ((m = path.match(/^\/api\/leads\/(\d+)\/stage$/))) { const l = D.leads.find((x) => x.id === +m[1]); l.status = body.stage; l.updated_at = new Date().toISOString(); return Promise.resolve({ok: true}); }
+  if (path === "/api/chat") {
+    const last = body.messages[body.messages.length - 1].text;
+    const reply = body.agent === "manager"
+      ? "أهلين عبد الرحمن. هلأ في 9 زبائن: أبو خالد (مزرعة بمادبا) عرضه جاهز 6,850 دينار وبستنى موافقتك، ومحل الياسمين بالزرقاء بدو قرارك لأنه تجاري وطالب مربوط. وعندك تذكير تبعت عرض م. سامر على الواتساب.\n\n(هاد رد تجريبي. بالنظام الحقيقي بيجاوب على سؤالك: «" + last + "»)"
+      : "أهلين 🌞 هاد رد تجريبي من " + WHO[body.agent] + ". بالنظام الحقيقي بجاوبك من ملف تدريبي ومن شغل اليوم.";
+    return new Promise((r) => setTimeout(() => r({text: reply}), 700));
+  }
+  return Promise.resolve({ok: true});
+}
+function makeDemo(){
+  const H = 36e5, now = Date.now(), iso = (h) => new Date(now - h * H).toISOString(), fut = (h) => new Date(now + h * H).toISOString();
+  const st = {new:{ar:"جديد",owner:"nour"},qualifying:{ar:"قيد التأهيل",owner:"nour"},qualified:{ar:"مؤهّل، بانتظار التصميم",owner:"engineer"},designed:{ar:"تم التصميم",owner:"pricing"},
+    priced:{ar:"عرض بانتظار موافقة عبد الرحمن",owner:"owner"},quoted:{ar:"تم إرسال العرض",owner:"nour"},won:{ar:"تم الاتفاق",owner:"projects"},installed:{ar:"مركّب",owner:"aftersales"},
+    lost:{ar:"ما كمّل",owner:null},needs_owner:{ar:"بحاجة لعبد الرحمن",owner:"owner"}};
+  const L = (id, status, h, data) => ({id, kind: "lead", status, updated_at: iso(h), created_at: iso(h + 30), data: {history: [], ...data}});
+  const leads = [
+    L(14, "priced", 2, {channel: "messenger", priority: {level: "high"}, a: {name: "أبو خالد", phone: "0791234567", area: "مادبا", property: "farm", system: "offgrid", goal: "ضخ مياه", pump_hp: 10, pump_hours: 6, timing: "3m"},
+      b: {stype: "pump", kwp: 12.6, modules: 21, inverter: "VFD 11kW"}, c: {price_jd: 6850},
+      history: [{at: iso(30), by: "nour", what: "فتحت البطاقة من المسنجر"}, {at: iso(26), by: "nour", what: "القسم أ كامل، حوّلتها للمهندس"}, {at: iso(5), by: "engineer", what: "تصميم ضخ 12.6 kWp"}, {at: iso(2), by: "pricing", what: "مسودة عرض 6850 JD بانتظار الموافقة"}]}),
+    L(13, "needs_owner", 5, {channel: "comment", priority: {level: "normal"}, flag: "زبون تجاري طلب نظام مربوط على الشبكة. ما بنركّب مربوط للتجاري، بدها قرارك كيف نرد.", a: {name: "محل حلويات الياسمين", area: "الزرقاء", property: "commercial", system: "grid", bill_jd: 240}}),
+    L(12, "quoted", 20, {channel: "website", priority: {level: "normal"}, a: {name: "م. سامر", phone: "0787654321", area: "عمّان، خلدا", property: "home", system: "grid", bill_jd: 95, phase: "3ph"}, b: {stype: "grid", kwp: 8.2}, c: {price_jd: 3950}}),
+    L(11, "qualifying", 1, {channel: "messenger", priority: {level: "later"}, a: {name: "رنا", area: "إربد", property: "home"}}),
+    L(10, "won", 50, {channel: "comment", priority: {level: "high"}, a: {name: "مصنع بلاستيك (سحاب)", area: "سحاب", property: "industrial", system: "hybrid", bill_jd: 1200}, b: {stype: "hybrid", kwp: 64}, c: {price_jd: 31500}}),
+    L(9, "new", 0.3, {channel: "comment", a: {name: "Mohammad Q."}}),
+    L(8, "designed", 3, {channel: "messenger", priority: {level: "normal"}, a: {name: "أم يزن", area: "السلط", property: "home", system: "hybrid", bill_jd: 70, outages: true}, b: {stype: "hybrid", kwp: 6.1}}),
+    L(7, "lost", 120, {channel: "messenger", a: {name: "زبون من الكرك", area: "الكرك", property: "home"}}),
+    L(6, "installed", 400, {channel: "referral", a: {name: "مزرعة الشونة", area: "الشونة الجنوبية", property: "farm", system: "offgrid"}, b: {stype: "pump", kwp: 18}, c: {price_jd: 9400}}),
+  ];
+  return {
+    stages: st, leads, mode: {claudeReady: true, facebookReady: false, dryRun: true, samaAutoPublish: false, nourEnabled: true},
+    approvals: [
+      {id: 31, kind: "quote", lead_id: 14, data: {price_jd: 6850, tool_low: 6100, tool_typical: 6600, tool_high: 7400, margin_pct: 19, payback_years: 3.5,
+        notes_for_owner: "المضخة الحالية ديزل. حسبت التوفير على سعر الديزل الحالي، وما حسبت صيانة المولد.",
+        quote_text: "السيد أبو خالد المحترم،\n\nبناءً على المعلومات التي زودتنا بها عن مزرعتك في مادبا، صممنا نظام ضخ مياه بالطاقة الشمسية بقدرة 12.6 كيلوواط ذروة لتشغيل مضخة 10 حصان لمدة 6 ساعات يومياً.\n\nقيمة العرض: 6850 دينار أردني، وتشمل الألواح والهيكل والمحوّل والتمديدات والتركيب.\n\nهذا العرض مبدئي، ويصبح نهائياً بعد الكشف على الموقع.\n\nللاستفسار: واتساب 0790619770",
+        market_sources: [{title: "مجموعة طاقة شمسية الأردن", url: "https://example.com/a", date: "2026-11-20", finding: "أنظمة ضخ 10-15 kWp بين 520 و 600 دينار للكيلوواط"},
+          {title: "عرض منافس منشور", url: "https://example.com/b", date: "2026-11-12", finding: "نظام 12 kWp ضخ بـ 7100 دينار شامل التركيب"},
+          {title: "أسعار ألواح الجملة", url: "https://example.com/c", date: "2026-11-25", finding: "لوح 600 واط بين 62 و 68 دينار"}]}},
+      {id: 32, kind: "post_batch", data: {post_ids: [41, 42, 43]}},
+      {id: 33, kind: "kb_edit", data: {file: "nour", who: "نور", reason: "رفضت ردّين لأنهم طوال، فزدت حد واضح للرد العام.",
+        old_text: "- الرد العام قصير ومحترم.", new_text: "- الرد العام قصير ومحترم: جملتين بالكثير، بدون أي سعر أو رقم.\n  مثال صح: «أهلين فيك 🌞 بعتنالك رسالة خاصة بالتفاصيل.»"}},
+    ],
+    tasks: [
+      {id: 51, lead_id: 12, due_at: iso(30), data: {owner: "owner", title: "ابعت العرض للزبون على الواتساب (0787654321)", text: "نص العرض…"}},
+      {id: 52, lead_id: 10, due_at: fut(20), data: {owner: "owner", title: "رتّب موعد الكشف على الموقع"}},
+    ],
+    posts: [
+      {id: 41, status: "pending", due_at: fut(40), data: {pillar: "معلومة هندسية", text: "بالشتا الألواح بتشتغل، بس إنتاجها بيقل. الغيم والنهار القصير بيأثروا.\n\nعشان هيك منصمم النظام على معدل السنة كاملة، مش على شهر واحد.\n\nابعتلنا فاتورتك على واتساب 0790619770 ومنحكيلك شو بيناسب بيتك.", image_idea: "ألواح على سطح بيت بعمّان بيوم غايم"}},
+      {id: 42, status: "pending", due_at: fut(88), data: {pillar: "مشاريعنا", text: "صممنا نظام منفصل لبيت بالرصيفة: 68.4 كيلوواط مع بطاريات.\n\nالتصميم بلّش من قياس الأحمال الحقيقية، مش من باكج جاهز.\n\nبدك نظام زيه؟ اطلب عرض سعر.", image_idea: "مخطط التصميم"}},
+      {id: 43, status: "pending", due_at: fut(136), data: {pillar: "المزارع", text: "مضخة على الديزل؟ منحسبلك قديش بتحتاج ألواح عشان تشغّلها بالشمس، وكم ساعة بتضخ.\n\nواتساب 0790619770", image_idea: "بير ومضخة بمزرعة بالأغوار"}},
+      {id: 38, status: "published", due_at: iso(30), data: {text: "شو الفرق بين النظام المربوط والهجين والمنفصل؟ باختصار: المربوط بيبيع للشبكة، الهجين معه بطاريات للانقطاع، والمنفصل ما إله علاقة بالشبكة أبداً."}},
+      {id: 37, status: "failed", due_at: iso(80), data: {text: "…", error: "فحص الأمان: وعد توفير 100%"}},
+    ],
+    messages: [
+      {lead_id: 14, kind: "in", created_at: iso(30), data: {text: "مرحبا، بدي أشغل مضخة المزرعة على الطاقة الشمسية"}},
+      {lead_id: 14, kind: "out", created_at: iso(30), data: {text: "أهلاً فيك 🌞 أنا نور، المساعدة الآلية لسنام. قديش قدرة المضخة بالحصان، وكم ساعة بتشغلها باليوم؟"}},
+      {lead_id: 14, kind: "in", created_at: iso(29), data: {text: "10 حصان، حوالي 6 ساعات. المزرعة بمادبا"}},
+    ],
+    activity: [
+      {agent: "pricing", action: "quote_draft", at: iso(2), lead_id: 14, ok: true},
+      {agent: "nour", action: "messenger_reply", at: iso(1), lead_id: 11},
+      {agent: "nour", action: "comment_flow", at: iso(0.05), lead_id: 9},
+      {agent: "engineer", action: "design", at: iso(0.1), lead_id: 8, ok: true},
+      {agent: "manager", action: "agent_error", at: iso(5), lead_id: 13, error: "commercial grid not allowed"},
+      {agent: "sama", action: "draft_post", at: iso(6)},
+      {agent: "projects", action: "plan", at: iso(50), lead_id: 10},
+      {agent: "aftersales", action: "schedule", at: iso(390), lead_id: 6},
+      {agent: "manager", action: "daily_report", at: iso(16)},
+    ],
+    report: "تقرير سنام – 2026-11-29\nزبائن: 9 (أولوية عالية مفتوحة: 2)\nجديد: 1 · قيد التأهيل: 1 · تم التصميم: 1 · عرض بانتظار موافقة عبد الرحمن: 1\nبدها قرارك: 2 موافقة\nتكلفة الموظفين الآليين: $1.84",
+    report_at: iso(16),
+  };
+}
+</script>
+</body>
+</html>
